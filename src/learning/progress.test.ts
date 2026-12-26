@@ -75,7 +75,7 @@ test('week and session facts', () => {
   expect(thisWeek(p, now)).toEqual({ sessions: 2, exercises: 2 });
   expect(inSession(p, 'b')).toHaveLength(2);
   expect(sessionFact(progress([r[0]]), 'a')).toContain('voor het eerst');
-  expect(sessionFact(progress([...r, attempt(4, 'goed', { sessionId: 'c' })]), 'c')).toContain('uit een tekst');
+  expect(sessionFact(progress([...r, attempt(4, 'goed', { sessionId: 'c' })]), 'c')).toContain('bij een tekst');
   expect(sessionFact(p, 'b')).toBe('Bij 2 van de 2 oefeningen was elke stap in één keer goed.');
   for (const s of ['a', 'b', 'leeg']) expect(sessionFact(p, s)).not.toMatch(/undefined|NaN|!/);
 });

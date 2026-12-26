@@ -96,13 +96,13 @@ export const responseOf = (d: Pick<Draft, 'responses'>, stepId: StepId | undefin
 function praise(z: TableQuestion, step: StepId): Feedback | null {
   const v = numbers(z), s = solution(z);
   switch (step) {
-    case 'waarom': return { type: 'goed', title: 'Klopt', text: `${amount(z, v.b)} hoort bij ${count(z, v.a)}. Wat bij elkaar hoort, staat onder elkaar.` };
-    case 'schatting': return { type: 'goed', title: 'Klopt', text: `Je zoekt dus een getal dat ${s.schatting} is dan ${amount(z, v.b)}. Ga nu eerst naar 1.` };
-    case 'naar-1': return { type: 'goed', title: 'Klopt', text: `Bij 1 ${z.one} hoort ${s.m} ${z.unit}.` };
+    case 'waarom': return { type: 'goed', title: 'Klopt', text: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Daarom staan ze onder elkaar.` };
+    case 'schatting': return { type: 'goed', title: 'Klopt', text: `Het antwoord is dus ${s.schatting} dan ${amount(z, v.b)}. Ga nu eerst naar 1.` };
+    case 'naar-1': return { type: 'goed', title: 'Klopt', text: `Je weet nu wat bij 1 ${z.one} hoort: ${s.m} ${z.unit}.` };
     case 'verder': return { type: 'goed', title: 'Klopt, de tabel is af', text: 'Schrijf nu op wat je op je rekenmachine typte.' };
     case 'vak': return { type: 'goed', title: 'Klopt, de tabel is af', text: 'Zo schrijf je het op. Er mist nog één getal.' };
     case 'rijen': return { type: 'goed', title: 'Klopt', text: `Het getal bij ‘${z.spare!.label}’ heb je niet nodig.` };
-    case 'opzetten': return { type: 'goed', title: 'Klopt, de tabel staat klaar', text: `${amount(z, v.b)} hoort bij ${count(z, v.a)}. Rechts staat wat je zoekt.` };
+    case 'opzetten': return { type: 'goed', title: 'Klopt, de tabel staat klaar', text: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Rechtsonder komt straks het antwoord.` };
     default: return null;
   }
 }
@@ -112,15 +112,15 @@ function explainShown(z: TableQuestion, step: StepId, fault: Fault, values: Valu
   const v = numbers(z), l = lines(z), s = solution(z);
   const hers = wrong.map(f => values[f]?.trim()).filter(Boolean).join(' en ');
   const text = {
-    waarom: `${amount(z, v.b)} hoort bij ${count(z, v.a)}. Daarom staan die twee onder elkaar.`,
+    waarom: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Daarom staan ze onder elkaar.`,
     schatting: `${count(z, v.c)} is ${s.schatting} dan ${nl(v.a)}. Dus het wordt ook ${s.schatting} dan ${amount(z, v.b)}.`,
-    'naar-1': `Op beide pijlen hoort ${s.op1t}. Onder reken je ${l.toOne.sum} = ${s.m}.`,
-    verder: `Op beide pijlen hoort ${s.op2t}. Onder reken je ${l.toAsked.sum} = ${s.x}.`,
+    'naar-1': `Op beide pijlen hoort ${s.op1t}. Onder wordt het ${l.toOne.sum} = ${s.m}.`,
+    verder: `Op beide pijlen hoort ${s.op2t}. Onder wordt het ${l.toAsked.sum} = ${s.x}.`,
     vak: z.hide === 'tussen' ? `De som is ${l.toOne.sum} = ${s.m}.` : `De som is ${l.toAsked.sum} = ${s.x}.`,
     gat: `Hier hoort ${s.gat}, het getal op de pijl.`,
     regels: `De regels zijn ${s.regel1} en ${s.regel2}.`,
     rijen: `De vraag gaat over ‘${z.rows[0]}’ en ‘${z.rows[1]}’. Die twee zet je in de tabel.`,
-    opzetten: `${amount(z, v.b)} hoort bij ${count(z, v.a)}. Die twee staan links onder elkaar. Rechts boven staat ${nl(v.c)}, want daar gaat de vraag over.`,
+    opzetten: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Die twee staan links onder elkaar. Rechtsboven staat ${nl(v.c)}, want daar gaat de vraag over.`,
     opschrijven: `Je schrijft ${s.regel1} en op de volgende regel ${s.regel2}.`,
     'kijk-naar-1': '', 'kijk-verder': '',
   }[step];
@@ -168,15 +168,15 @@ export function hintsFor(z: TableQuestion, step: StepId | undefined): string[] {
   const v = numbers(z), a = nl(v.a), c = nl(v.c), l = lines(z);
   switch (step) {
     case 'waarom': return ['Lees de tekst nog eens. Welke twee getallen horen daar bij elkaar?'];
-    case 'schatting': return [`Vergelijk ${count(z, v.c)} met ${count(z, v.a)}. Is dat meer of minder?`, 'Wordt het bovenste getal groter? Dan wordt het onderste getal ook groter. Bij kleiner gaat het net zo.'];
-    case 'naar-1': return [`Hoe kom je van ${a} naar 1? Een getal delen door zichzelf geeft altijd 1.`, `Deel boven en onder door ${a}. Onder reken je dus ${l.toOne.sum}.`];
-    case 'verder': return [`Hoe kom je van 1 naar ${c}?`, `Doe boven en onder keer ${c}. Onder reken je dus ${l.toAsked.sum}.`];
+    case 'schatting': return [`Vergelijk ${count(z, v.c)} met ${count(z, v.a)}. Is dat meer of minder?`, 'Wordt het bovenste getal groter? Dan wordt het onderste getal ook groter. Wordt het bovenste kleiner? Dan het onderste ook.'];
+    case 'naar-1': return [`Hoe kom je van ${a} naar 1? Een getal delen door zichzelf geeft altijd 1.`, `Deel boven en onder door ${a}. Onder reken je dus ${l.toOne.sum} uit.`];
+    case 'verder': return [`Hoe kom je van 1 naar ${c}?`, `Doe boven en onder keer ${c}. Onder reken je dus ${l.toAsked.sum} uit.`];
     case 'vak': return ['Kijk naar de onderste pijl die bij het lege vak uitkomt. Welke som hoort daarbij?', `Reken ${z.hide === 'tussen' ? l.toOne.sum : l.toAsked.sum} uit op je rekenmachine.`];
     case 'gat': return [z.hide === 'tussen' ? `Kijk naar de pijl van ${a} naar 1.` : `Kijk naar de pijl van 1 naar ${c}.`, 'Het getal op de pijl hoort ook in de regel.'];
-    case 'rijen': return ['Lees de vraag, de laatste zin van de tekst. Wat weet je al, en wat wil je weten?'];
-    case 'opzetten': return ['Zoek eerst de twee getallen die bij elkaar horen. Die zet je links onder elkaar.', `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Rechts boven zet je ${c}, want daar gaat de vraag over.`];
+    case 'rijen': return ['Lees de vraag nog eens. Wat weet je al, en wat wil je weten?'];
+    case 'opzetten': return ['Zoek eerst de twee getallen die bij elkaar horen. Die zet je links onder elkaar.', `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Rechtsboven zet je ${c}, want daar gaat de vraag over.`];
     case 'opschrijven': return [`Je berekening heeft twee stappen: eerst naar 1, dan naar ${count(z, v.c)}. Zet elke stap op een eigen regel.`, 'Voorbeeld met andere getallen: 3 kaartjes kosten € 25,50. Hoeveel kosten 5 kaartjes? Regel 1: 25,50 : 3 = 8,50. Regel 2: 8,50 x 5 = 42,50.'];
-    case 'regels': return ['Elke pijl in je tabel is een regel. Kijk naar de onderste rij.', 'Voorbeeld met andere getallen: 3 kaartjes = 25,50 euro. Dan is 1 kaartje = 25,50 : 3 = 8,50.'];
+    case 'regels': return ['Elke stap in je tabel krijgt een eigen regel. Kijk naar de onderste rij.', 'Voorbeeld met andere getallen: 3 kaartjes = 25,50 euro. Achter ‘1 kaartje =’ typ je dan 25,50 : 3 = 8,50.'];
     default: return [];
   }
 }

@@ -14,15 +14,22 @@ const oneOf = (x: Q, list: Q[]) => list.some(y => y.eq(x));
 const roundings = (x: Q, decimals: number[]) => decimals.flatMap(d => [x.round(d), x.cut(d)]).filter(y => !y.eq(x) && y.n !== 0n);
 const shifted = (x: Q, right: Q) => oneOf(x, [10, 100, 1000].flatMap(k => [right.mul(q(k)), right.div(q(k))]));
 
+/** The route is right; only the rounding of the answer is not. */
+export const roundingText = (question: TableQuestion, value: Q, x: Q): string => !question.endless ? 'Bijna goed. Rond hier niet af. Neem alle cijfers van je rekenmachine over.'
+  : same(value, x.cut(2)) ? 'Bijna goed. Kijk bij het afronden naar het derde cijfer achter de komma. Is dat 5 of hoger? Dan gaat het tweede cijfer 1 omhoog.'
+  : 'Bijna goed. Kijk nog eens naar het afronden. Wat staat daarover in de vraag?';
+/** 1.333 typed for 1,333 looks like a thousand. The same text with a comma shows whether that was meant. */
+export const withComma = (raw: string) => raw.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1,');
+
 /** Problems with the way a number is written, before its value is judged. */
 function form(field: string, raw: string, r: Read, right: Q): Fault | null {
   if (r.kind === 'leeg') return { field, code: 'leeg', kind: 'vorm', text: 'Dit vak is nog leeg.' };
   if (r.kind === 'fout') return { field, code: 'niet-af', kind: 'vorm', text: 'Dit getal is niet af. Gebruik alleen cijfers en een komma.' };
   if (r.kind === 'punt') {
     const good = same(r.value, right) || oneOf(r.value, roundings(right, [2, 3, 4]));
-    return { field, code: 'punt', kind: 'komma', text: `${good ? 'Je getal klopt. ' : ''}Je typte ${raw.trim()} met een punt. Op het examen telt dat als fout. Typ een komma: ${r.fixed}.` };
+    return { field, code: 'punt', kind: 'komma', text: `${good ? 'De cijfers kloppen. ' : ''}Je typte ${raw.trim()} met een punt. Op het examen telt dat als fout. Typ een komma: ${r.fixed}.` };
   }
-  if (r.grouped && same(r.value, right.mul(q(1000)))) return { field, code: 'punt', kind: 'komma', text: 'Een punt staat voor duizendtallen. Typ een komma als er cijfers achter de komma komen.' };
+  if (r.grouped && oneOf(r.value.div(q(1000)), [right, ...roundings(right, [3])])) return { field, code: 'punt', kind: 'komma', text: 'Een punt gebruik je alleen bij duizendtallen. Typ hier een komma.' };
   return null;
 }
 
@@ -35,14 +42,14 @@ export function checkMiddle(question: TableQuestion, raw: string, field = 'm'): 
   const { value, dec, cut } = r as Extract<Read, { kind: 'ok' }>;
   const A = nl(a), B = show(b, question.money);
   if (isMiddle(value, dec, m)) {
-    return { faults: [], ...(!m.fits(4) && (dec < 4 || !cut) ? { tip: `De som ${B} : ${A} komt niet uit. Schrijf dan vier cijfers achter de komma en puntjes. Zo staat het nu in de tabel.` } : {}) };
+    return { faults: [], ...(!m.fits(4) && (dec < 4 || !cut) ? { tip: `Uit ${B} : ${A} komt een lang getal. Schrijf dan vier cijfers achter de komma en puntjes. Zo staat het nu in de tabel.` } : {}) };
   }
   const fault = (code: string, kind: Kind, text: string): Check => ({ faults: [{ field, code, kind, text }] });
   if (same(value, b)) return fault('een-rij-gedeeld', 'aanpak', 'Boven heb je gedeeld, onder nog niet. Wat je boven doet, doe je onder ook.');
   const reverse = a.div(b);
   if (same(value, reverse) || (dec > 0 && oneOf(value, roundings(reverse, [dec])))) return fault('omgedraaid', 'aanpak', `Je hebt ${A} : ${B} gedaan. Het is andersom. Welk getal moet 1 worden? Daar deel je door.`);
   if (same(value, a.mul(b))) return fault('keer-in-plaats-van-delen', 'aanpak', `Je hebt ${B} x ${A} gedaan. Op de pijl hoort : ${A}, dus hier moet je delen.`);
-  if (shifted(value, m)) return fault('komma-verschoven', 'slip', 'De cijfers kloppen, maar de komma staat verkeerd.');
+  if (shifted(value, m)) return fault('komma-verschoven', 'slip', 'De cijfers kloppen. Kijk nog eens goed naar de komma en de nullen.');
   if (oneOf(value, roundings(m, [0, 1, 2, 3]))) return fault('te-vroeg-afgerond', 'slip', `Je hebt de tussenstap afgerond. Dan klopt je antwoord straks niet precies. Neem ${m.fits(4) ? 'alle cijfers' : 'vier cijfers achter de komma'} over van ${B} : ${A}.`);
   return fault('rekenfout', 'slip', `${B} : ${A} is niet ${raw.trim()}. Tik de som nog eens in op je rekenmachine.`);
 }
@@ -57,7 +64,7 @@ export function checkAnswer(question: TableQuestion, raw: string, middle = '', f
   const C = nl(c), M = showMiddle(m, question.money), B = show(b, question.money), more = c.cmp(a) > 0;
   const own = readCell(middle), steps = [...roundings(m, [0, 1, 2, 3, 4]), ...(own.kind === 'ok' && !same(own.value, m) ? [own.value] : [])];
   if (same(value, m) || (question.endless && isMiddle(value, dec, m))) return fault('gestopt-bij-1', 'aanpak', `Dit hoort bij 1 ${question.one}. De vraag gaat over ${count(question, c)}.`);
-  if (same(value, b.mul(c))) return fault('verkeerde-kolom', 'aanpak', `Je hebt ${B} x ${C} gedaan. Vanuit welke kolom doe je keer? Begin bij de kolom van 1.`);
+  if (same(value, b.mul(c))) return fault('verkeerde-kolom', 'aanpak', `Je hebt ${B} x ${C} gedaan, maar ${B} hoort bij ${count(question, a)}. Begin bij de kolom van 1.`);
   if (more && same(value, b.add(c.sub(a)))) return fault('opgeteld', 'aanpak', 'Je hebt opgeteld. In deze tabel gebruik je delen en keer. Ga eerst terug naar 1.');
   if (!more && same(value, b.sub(a.sub(c)))) return fault('opgeteld', 'aanpak', 'Je hebt afgetrokken. In deze tabel gebruik je delen en keer. Ga eerst terug naar 1.');
   if (more && oneOf(value, [m.mul(c.sub(a)), m.mul(c.sub(a)).round(2)])) return fault('alleen-erbij', 'aanpak', 'Je hebt berekend wat erbij komt. De vraag gaat over het totaal.');
@@ -67,9 +74,9 @@ export function checkAnswer(question: TableQuestion, raw: string, middle = '', f
   // 64,30 can come from 6,43 x 10 or from rounding 64,2857 to one decimal. Her own middle step decides, and otherwise the number of decimals typed.
   const early = steps.some(s => oneOf(value, [s.mul(c), s.mul(c).round(2), s.mul(c).cut(2)]));
   const ownEarly = own.kind === 'ok' && !same(own.value, m) && oneOf(value, [own.value.mul(c), own.value.mul(c).round(2)]);
-  if (question.endless && !ownEarly && oneOf(value, roundings(v.x, early ? [dec] : [0, 1, 2, 3, 4]))) return fault('antwoord-afronden', 'slip', 'Bijna goed. Kijk nog eens naar het afronden. Hoeveel cijfers achter de komma vraagt de opgave?');
-  if (early) return fault('te-vroeg-afgerond', 'slip', `Je aanpak klopt. Door het afronden van de tussenstap wijkt je antwoord iets af. Reken door met het hele getal: ${B} : ${nl(a)} x ${C}.`);
-  if (shifted(value, right)) return fault('komma-verschoven', 'slip', 'De cijfers kloppen, maar de komma staat verkeerd.');
+  if (question.endless && !ownEarly && oneOf(value, roundings(v.x, early ? [dec] : [0, 1, 2, 3, 4]))) return fault('antwoord-afronden', 'slip', roundingText(question, value, v.x));
+  if (early) return fault('te-vroeg-afgerond', 'slip', `Je aanpak klopt. Door het afronden van de tussenstap klopt je antwoord niet precies. Reken door met alle cijfers: ${B} : ${nl(a)} x ${C}.`);
+  if (shifted(value, right)) return fault('komma-verschoven', 'slip', 'De cijfers kloppen. Kijk nog eens goed naar de komma en de nullen.');
   return fault('rekenfout', 'slip', `${M} x ${C} is niet ${raw.trim()}. Tik de som nog eens in op je rekenmachine.`);
 }
 
@@ -90,7 +97,7 @@ export function checkArrows(question: TableQuestion, to: '1' | 'c', top: string,
     if (isLow && topGood) return fault('rijen-verschillen', 'aanpak', `Boven staat ${sign} ${N}. Doe onder precies hetzelfde, anders klopt de verhouding niet.`);
     if (o.sign !== sign) return fault('teken-omgedraaid', 'aanpak', back ? `Van ${from} naar 1 wordt het getal kleiner. Dan moet je delen.` : `Van 1 naar ${goal} wordt het getal groter. Dan moet je keer doen.`);
     const n = nl(o.number.value);
-    return fault('verkeerd-getal', 'aanpak', back ? `${from} : ${n} is geen 1. Door welk getal moet je ${from} delen?` : `1 x ${n} is ${n}. Je wilt op ${goal} uitkomen.`);
+    return fault('verkeerd-getal', 'aanpak', back ? `${from} : ${n} is niet 1. Door welk getal moet je ${from} delen?` : `1 x ${n} is ${n}. Je wilt op ${goal} uitkomen.`);
   };
   return { faults: [judge(top, fields[0], false), judge(low, fields[1], true)].filter(f => f !== null) };
 }
@@ -105,16 +112,16 @@ export function checkMoreOrLess(question: TableQuestion, choice: string): Check 
 export function whyOptions(question: TableQuestion): { id: string; text: string }[] {
   const { a, b } = numbers(question);
   return [
-    { id: 'samen', text: `Omdat ${amount(question, b)} hoort bij ${count(question, a)}.` },
-    { id: 'bij-1', text: `Omdat ${amount(question, b)} hoort bij 1 ${question.one}.` },
+    { id: 'samen', text: `Omdat ${count(question, a)} en ${amount(question, b)} bij elkaar horen.` },
+    { id: 'bij-1', text: `Omdat 1 ${question.one} en ${amount(question, b)} bij elkaar horen.` },
     { id: 'optellen', text: `Omdat je ${nl(a)} en ${show(b, question.money)} moet optellen.` },
   ];
 }
 export function checkWhy(question: TableQuestion, choice: string): Check {
   if (choice === 'samen') return { faults: [] };
-  const { a, b } = numbers(question);
+  const { a } = numbers(question);
   const text = choice === 'bij-1'
-    ? `Lees de tekst nog eens. ${amount(question, b)} hoort bij ${count(question, a)}, niet bij 1.`
+    ? `Lees de tekst nog eens. Daar staat ‘${count(question, a)}’, niet ‘1 ${question.one}’.`
     : 'In een verhoudingstabel tel je de getallen niet op. Onder elkaar staat wat bij elkaar hoort.';
   return { faults: [{ field: 'waarom', code: `waarom-${choice}`, kind: 'aanpak', text }] };
 }
@@ -133,9 +140,10 @@ export function checkLine(question: TableQuestion, to: '1' | 'c', raw: string, f
   const fault = (code: string, kind: Kind, text: string): Check => ({ faults: [{ field, code, kind, text }] });
   const typed = raw.trim().replace(/^=\s*/, ''), example = '25,50 : 3 = 8,50';
   if (!typed) return fault('leeg', 'vorm', `Deze regel is nog leeg. Typ de som en de uitkomst, zoals ${example}.`);
-  if (readCell(typed.replace(/[a-z²]+$/i, '')).kind === 'ok') return fault('geen-som', 'vorm', `Schrijf de som er ook bij, zoals ${example}. Op het examen leveren je tussenstappen punten op.`);
+  if (readCell(typed.replace(/[a-z²]+$/i, '')).kind === 'ok') return fault('geen-som', 'vorm', `Schrijf de som er ook bij, zoals ${example}. Op het examen krijg je ook punten voor je stappen.`);
   const p = parseWorking(typed), calcs = p.segs.filter((s): s is Extract<Seg, { kind: 'calc' }> => s.kind === 'calc');
-  if (p.notes.some(n => n.code === 'punt')) return fault('punt', 'komma', 'Er staat een punt in een getal. Op het examen telt dat als fout. Typ een komma.');
+  const comma = withComma(typed);
+  if (p.notes.some(n => n.code === 'punt') || (comma !== typed && !checkLine(question, to, comma, field).faults.length)) return fault('punt', 'komma', 'Er staat een punt in een getal. Op het examen telt dat als fout. Typ een komma.');
   if (p.notes.some(n => n.code === 'geen-uitkomst')) return fault('geen-uitkomst', 'vorm', 'Schrijf ook de uitkomst op, achter het =-teken.');
   if (!calcs.length) return fault('niet-gelezen', 'vorm', `Deze regel kan de app niet lezen. Typ hem zoals in dit voorbeeld: ${example}.`);
 
@@ -143,18 +151,19 @@ export function checkLine(question: TableQuestion, to: '1' | 'c', raw: string, f
   const values = readings(last.expr, t => (isM(t) ? m : undefined)), known = back ? [a, b] : [a, b, c];
   const numbersFit = last.toks.every(t => oneOf(t.v, known) || (!back && isM(t)));
   const stated = last.stated.v, dec = last.stated.dec;
-  const statedFits = same(stated, right) || (back ? isM(last.stated) : question.endless && dec >= 2 && oneOf(stated, [v.x.round(dec), v.x.cut(dec)]));
+  const statedFits = same(stated, right) || (back ? isM(last.stated) : question.endless && dec >= 2 && (same(stated, v.x.round(dec)) || ((dec > 2 || last.stated.cut) && same(stated, v.x.cut(dec)))));
   if (numbersFit && oneOf(target, values)) {
-    if (statedFits) return { faults: [], ...(calcs.length > 1 ? { tip: 'Je stappen kloppen. Begin voor elke stap een nieuwe regel, dan klopt ook het =-teken.' } : {}) };
+    if (statedFits) return { faults: [], ...(calcs.length > 1 ? { tip: 'Je stappen kloppen. Zet elke stap op een eigen regel, dan klopt ook het =-teken.' } : {}) };
+    if (!back && question.endless && same(stated, v.x.cut(2))) return fault('antwoord-afronden', 'slip', roundingText(question, stated, v.x));
     const early = back ? roundings(m, [0, 1, 2, 3]) : [...roundings(m, [0, 1, 2, 3, 4]), ...last.toks.filter(isM).map(t => t.v)].filter(s => !same(s, m)).flatMap(s => [s.mul(c), s.mul(c).round(2), s.mul(c).cut(2)]);
-    if (oneOf(stated, early)) return fault('te-vroeg-afgerond', 'slip', `Je som klopt, maar er is te vroeg afgerond. ${back ? 'Neem alle cijfers van je rekenmachine over.' : 'Reken door met het lange getal in je rekenmachine.'}`);
-    return fault('rekenfout', 'slip', 'Je som is goed, de uitkomst niet. Tik hem nog eens in.');
+    if (oneOf(stated, early)) return fault('te-vroeg-afgerond', 'slip', `Je som klopt, maar je hebt te vroeg afgerond. ${back ? 'Neem alle cijfers van je rekenmachine over.' : 'Reken door met het lange getal in je rekenmachine.'}`);
+    return fault('rekenfout', 'slip', 'Je som is goed, maar de uitkomst niet. Tik de som nog eens in op je rekenmachine.');
   }
   const is = (x: Q) => values.some(y => same(y, x)), hasSign = (s: string) => typed.replace(/[−–]/g, '-').includes(s);
   if (hasSign('+') || hasSign('-')) return fault('opgeteld', 'aanpak', 'In deze tabel gebruik je delen en keer. Met plus of min klopt de verhouding niet meer.');
   if (is(a.div(b)) || is(a.div(b).mul(c))) return fault('omgedraaid', 'aanpak', 'Je hebt de getallen bij het delen omgedraaid. Welk getal moet 1 worden? Daar deel je door.');
   if (back && is(a.mul(b))) return fault('keer-in-plaats-van-delen', 'aanpak', `Op de pijl naar 1 staat : ${nl(a)}. Hier moet je dus delen.`);
-  if (!back && is(b.mul(c))) return fault('verkeerde-kolom', 'aanpak', 'Vanuit welke kolom doe je keer? Begin bij de kolom van 1.');
+  if (!back && is(b.mul(c))) return fault('verkeerde-kolom', 'aanpak', `${show(b, question.money)} hoort bij ${count(question, a)}. Begin bij de kolom van 1.`);
   if (!back && is(m)) return fault('gestopt-bij-1', 'aanpak', `Dit hoort bij 1 ${question.one}. Deze regel gaat over ${count(question, c)}.`);
   return fault('andere-som', 'aanpak', `Deze som past niet bij je tabel. Kijk naar de pijl van ${back ? `${nl(a)} naar 1` : `1 naar ${nl(c)}`}.`);
 }
@@ -166,7 +175,7 @@ export function rowOptions(question: TableQuestion): { id: string; text: string 
 }
 export function checkRows(question: TableQuestion, choice: string): Check {
   if (choice === 'goed') return { faults: [] };
-  return { faults: [{ field: 'rijen', code: 'overbodige-rij', kind: 'slip', text: `Lees de vraag nog eens. Heb je ‘${question.spare!.label}’ nodig om het antwoord uit te rekenen?` }] };
+  return { faults: [{ field: 'rijen', code: 'overbodige-rij', kind: 'slip', text: `Lees de vraag nog eens. Heb je het getal bij ‘${question.spare!.label}’ nodig om het antwoord uit te rekenen?` }] };
 }
 
 /** Level 4: the numbers from the text in the empty table. */
@@ -178,8 +187,8 @@ export function checkSetup(question: TableQuestion, raw: { a: string; b: string;
     const x = (r as Extract<Read, { kind: 'ok' }>).value, fault = (code: string, kind: Kind, text: string): Fault[] => [{ field, code, kind, text }];
     if (same(x, v[field])) return [];
     if (same(x, spare)) return fault('overbodig-getal', 'aanpak', `${nl(x)} hoort bij ‘${question.spare!.label}’. Dat getal heb je voor deze vraag niet nodig.`);
-    if (field === 'b' ? same(x, v.a) || same(x, v.c) : same(x, v.b)) return fault('rijen-door-elkaar', 'aanpak', `Zet in elke rij één soort. Boven komt ‘${top}’, onder komt ‘${low}’.`);
-    if (field !== 'b' && (same(x, v.a) || same(x, v.c))) return fault('verkeerd-paar', 'aanpak', 'Kijk nog eens welke twee getallen in de tekst bij elkaar horen. Die zet je links onder elkaar. Rechts boven komt het getal waar je het antwoord bij zoekt.');
+    if (field === 'b' ? same(x, v.a) || same(x, v.c) : same(x, v.b)) return fault('rijen-door-elkaar', 'aanpak', `Zet in elke rij één soort getallen. Boven komt ‘${top}’, onder komt ‘${low}’.`);
+    if (field !== 'b' && (same(x, v.a) || same(x, v.c))) return fault('verkeerd-paar', 'aanpak', 'Kijk nog eens welke twee getallen in de tekst bij elkaar horen. Die zet je links onder elkaar. Rechtsboven komt het getal waar de vraag over gaat.');
     return fault('niet-in-tekst', 'slip', `${raw[field].trim()} staat niet in de tekst. Kijk nog eens goed naar de getallen.`);
   });
   return { faults };

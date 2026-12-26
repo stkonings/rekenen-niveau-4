@@ -13,6 +13,8 @@ const apples = question(3, [4, 1], 5, { endless: true, one: 'kilo', many: 'kilo'
 const code = (r: { faults: { code: string }[] }) => r.faults[0]?.code ?? 'goed';
 
 describe('table cells, error catalogue of design document 02', () => {
+  test('1.333 is a decimal point, not a thousand', () => { expect(checkMiddle(apples, '1.333').faults[0]).toMatchObject({ code: 'punt', kind: 'komma' }); expect(code(checkLine(apples, '1', '4 : 3 = 1.333', 'regel1'))).toBe('punt'); });
+  test('an answer that is cut off is not rounded', () => { expect(code(checkLine(apples, 'c', '1,3333... x 5 = 6,66', 'regel2'))).toBe('antwoord-afronden'); expect(code(checkLine(apples, 'c', '1,3333... x 5 = 6,6666...', 'regel2'))).toBe('goed'); });
   test.each([['0,75', 'goed'], [',75', 'goed'], ['€ 0,75', 'goed'], ['4,50', 'een-rij-gedeeld'], ['1,33', 'omgedraaid'], ['1,3333...', 'omgedraaid'], ['27', 'keer-in-plaats-van-delen'],
     ['7,5', 'komma-verschoven'], ['0,8', 'te-vroeg-afgerond'], ['0.75', 'punt'], ['', 'leeg'], ['0,', 'niet-af'], ['0,57', 'rekenfout']])('middle step %s: %s', (raw, want) => expect(code(checkMiddle(rolls, raw))).toBe(want));
   test.each([['7,50', 'goed'], ['7,5', 'goed'], ['0,75', 'gestopt-bij-1'], ['45', 'verkeerde-kolom'], ['8,50', 'opgeteld'], ['3', 'alleen-erbij'], ['4,50', 'niet-veranderd'], ['13,33', 'omgedraaid'],
@@ -52,7 +54,7 @@ describe('typed lines', () => {
     ['0,75 x 10 = 75', 'rekenfout'], ['4,50 x 10 = 45', 'verkeerde-kolom'], ['4,50 : 6 = 0,75', 'gestopt-bij-1'], ['4,50 + 4 = 8,50', 'opgeteld'], ['0,8 x 10 = 8', 'andere-som']])('to 10: %s: %s', (raw, want) => expect(code(checkLine(rolls, 'c', raw, 'regel2'))).toBe(want));
   test('two sums on one line are right, with a tip', () => {
     const r = checkLine(rolls, 'c', '4,50 : 6 = 0,75 x 10 = 7,50', 'regel2');
-    expect(code(r)).toBe('goed'); expect(r.tip).toContain('nieuwe regel');
+    expect(code(r)).toBe('goed'); expect(r.tip).toContain('eigen regel');
   });
   test.each([['1,3333... x 5 = 6,67', 'goed'], ['1,3333… x 5 = 6,67', 'goed'], ['1,33 x 5 = 6,67', 'goed'], ['4 : 3 x 5 = 6,67', 'goed'], ['1,33 x 5 = 6,65', 'te-vroeg-afgerond'], ['1,3333... x 5 = 6,6666...', 'goed']])('endless: %s: %s', (raw, want) => expect(code(checkLine(apples, 'c', raw, 'regel2'))).toBe(want));
 });

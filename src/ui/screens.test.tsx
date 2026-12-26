@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { q } from '../core/q';
+import { nl, q } from '../core/q';
 import { CONTEXTS, makeQuestion, numbers, type Level } from '../content/tables';
 import { CONCEPTS } from '../content/concepts';
 import { check, fieldsOf, finish, hint, isChoice, isDone, newDraft, next, solution, stepOf, type Draft } from '../learning/exercise';
@@ -14,6 +14,15 @@ import type { ShareState } from './useSharing';
 vi.mock('react', async load => { const r = await load<typeof import('react')>(); return { ...r, useLayoutEffect: r.useEffect }; });
 const T = '2027-01-05T10:00:00.000Z', nothing = () => {};
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ');
+
+test('the result does not judge a calculation the app could not read', () => {
+  let d: Draft = newDraft(makeQuestion({ seed: 5, level: 4, contextId: 'broodjes' }), 's', 'id', T);
+  while (stepOf(d) !== 'opschrijven') { const f = fieldsOf(d.question, stepOf(d)); d = check({ ...d, values: { ...d.values, ...Object.fromEntries(f.map(k => [k, solution(d.question)[k]])) } }, T).draft; }
+  const { b, c } = numbers(d.question);
+  for (const werk of [`${nl(b)} x ${nl(c)} = ${nl(b.mul(c))}`, '100 - 7 = 93', '100 - 7 = 93']) d = check({ ...d, values: { ...d.values, werk } }, T).draft;
+  expect(isDone(d)).toBe(true);
+  expect(text(renderToStaticMarkup(<Result record={finish(d, 'a', T)} last={null} nextLevel={3} final={false} onNext={nothing} onStop={nothing} />))).toContain('Vergelijk je berekening');
+});
 
 test('every step of every situation shows complete Dutch text', () => {
   for (const c of CONTEXTS) for (const level of [1, 2, 3, 4] as Level[]) for (const hide of ['eind', 'tussen'] as const) for (const endless of c.endless && level >= 3 ? [false, true] : [false]) {
@@ -32,7 +41,7 @@ test('every step of every situation shows complete Dutch text', () => {
   }
 });
 
-test('"Kan dit antwoord?" makes a true statement', () => {
+test('"Kan dit antwoord kloppen?" makes a true statement', () => {
   for (let seed = 1; seed <= 3000; seed++) {
     const z = makeQuestion({ seed, level: 3, endless: seed % 4 === 0 }), v = numbers(z), s = sense(z), ratio = v.c.div(v.a);
     const m = /meer dan (\d+) keer zoveel als/.exec(s);

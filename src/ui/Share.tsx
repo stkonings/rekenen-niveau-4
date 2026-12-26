@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { BadIcon, OkIcon } from './icons';
+import { BackIcon, BadIcon, OkIcon } from './icons';
 import type { PairingProblem, ShareState } from './useSharing';
 
 const PROBLEM: Record<PairingProblem, string> = {
   onleesbaar: 'Dit is geen koppelcode. Kopieer de hele code en plak hem hier.',
   bestaat: 'Er wordt al gedeeld. Plak de koppelcode van het apparaat dat al deelt, niet de toegangssleutel.',
   sleutel: 'Deze koppelcode past niet bij de voortgang die al gedeeld is. Kopieer de code opnieuw van het apparaat dat al deelt.',
-  toegang: 'De toegang wordt geweigerd. De toegangssleutel is verlopen, ingetrokken of hoort bij een andere opslag.',
+  toegang: 'De toegang wordt geweigerd. De toegangssleutel is verlopen of ingetrokken, of hoort bij een andere opslag.',
   offline: 'Er is geen verbinding. Controleer het internet en probeer het opnieuw.',
   storing: 'Het lukt nu niet. Probeer het over een paar minuten opnieuw.',
   opslag: 'De koppeling kan niet worden bewaard op dit apparaat. Sluit de app, open hem opnieuw en probeer het nog een keer.',
@@ -51,11 +51,11 @@ export function Share({ state, code, onConnect, onSync, onStop, onBack }: Props)
   );
   return (
     <div className="page"><div>
-      <button className="link" onClick={onBack}>Terug</button>
+      <button className="link" onClick={onBack}><BackIcon />Terug</button>
       <h1 ref={heading} tabIndex={-1}>{broken ? 'Delen lukt niet goed' : on ? 'Delen staat aan' : 'Delen met je andere apparaten'}</h1>
       {!on && <>
         <p>Oefen op je telefoon en ga verder op je tablet. Je voortgang is dan op elk apparaat hetzelfde.</p>
-        <p>Open de app op het apparaat dat al deelt, kies daar “Delen tussen apparaten” en kopieer de koppelcode. Plak hem hier.</p>
+        <p>Open de app op het apparaat dat al deelt, kies daar ‘Delen tussen apparaten’ en kopieer de koppelcode. Plak hem hier.</p>
         {form}
       </>}
       {on && <>

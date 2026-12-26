@@ -93,7 +93,7 @@ describe('one exercise', () => {
     });
     test('a calculation the app does not recognise is never called wrong: a second look, then she compares it herself', () => {
       const odd = { werk: '4,50 : 7 = 0,64' }, one = check(put(to('opschrijven'), odd), T);
-      expect(one.feedback).toMatchObject({ type: 'hint' }); expect(one.feedback?.text).toContain('niet dat hij fout is'); expect(isDone(one.draft)).toBe(false);
+      expect(one.feedback).toMatchObject({ type: 'hint' }); expect(one.feedback?.text).toContain('niet dat je berekening fout is'); expect(isDone(one.draft)).toBe(false);
       const two = check(put(one.draft, odd), T); expect(isDone(two.draft)).toBe(true); expect(two.feedback).toBeNull(); expect(resultOf(two.draft.responses)).toBe('deels');
       expect(resultOf(solve(one.draft).responses)).toBe('deels');
     });

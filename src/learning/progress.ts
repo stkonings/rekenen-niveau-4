@@ -49,7 +49,7 @@ export function sessionFact(p: Progress, sessionId: string): string {
   const mine = inSession(p, sessionId), before = p.attempts.filter(a => a.sessionId !== sessionId);
   const full = (list: AttemptRecord[], level: Level) => list.some(a => a.question.level === level && a.result === 'goed');
   const right = mine.filter(a => a.question.level > 1 && a.result === 'goed').length, clean = (step: string) => mine.filter(a => a.responses.some(r => r.stepId === step && !r.shown && r.hintsUsed < 2 && r.tries.length === 1 && r.tries[0].right)).length;
-  if (full(mine, 4) && !full(before, 4)) return 'Je hebt voor het eerst zelf een tabel uit een tekst gehaald, met elke stap in één keer goed.';
+  if (full(mine, 4) && !full(before, 4)) return 'Je hebt voor het eerst zelf een tabel bij een tekst gemaakt, met elke stap in één keer goed.';
   if (full(mine, 3) && !full(before, 3)) return 'Je hebt voor het eerst een hele tabel zelf ingevuld, met elke stap in één keer goed.';
   if (right > 1) return `Bij ${right} van de ${mine.length} oefeningen was elke stap in één keer goed.`;
   if (clean('naar-1') > 0) return `De stap terug naar 1 had je ${clean('naar-1') === 1 ? 'één keer' : `${clean('naar-1')} keer`} meteen goed.`;

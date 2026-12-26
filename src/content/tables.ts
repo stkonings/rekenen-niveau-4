@@ -39,7 +39,7 @@ export const CONTEXTS: Context[] = [
       { text: 'De bakker is {s} minuten lopen. Je betaalt daar {b} voor {a}.', ask: 'Hoeveel betaal je voor {c}?' },
       { text: 'Voor een lunch wil je {c} kopen. De bakker is {s} minuten lopen. Daar betaal je {b} voor {a}.', ask: 'Hoeveel betaal je voor de lunch?' }] },
   { id: 'museum', rows: ['kaartjes', 'prijs in €'], one: 'kaartje', many: 'kaartjes', unit: 'euro', money: true,
-    text: 'Je betaalt {b} voor {a} voor een museum.', ask: 'Hoeveel kosten {c}?',
+    text: 'Bij een museum betaal je {b} voor {a}.', ask: 'Hoeveel kosten {c}?',
     a: [2, 3, 4, 5, 6], c: { from: 2, to: 14, step: 1 }, m: { from: 650, to: 1450, step: 50, per: 100 },
     spare: { label: 'zalen', from: 8, to: 30, step: 1 }, stories: [
       { text: 'Een museum heeft {s} zalen. Je betaalt {b} voor {a}.', ask: 'Hoeveel kosten {c}?' },
@@ -55,7 +55,7 @@ export const CONTEXTS: Context[] = [
     a: [8, 12, 14, 16, 20, 24], c: { from: 10, to: 60, step: 2 }, m: { from: 10, to: 25, step: 5, per: 100 },
     spare: { label: 'uur drogen', from: 3, to: 12, step: 1 }, stories: [
       { text: 'Voor {a} muur heb je {b} verf nodig. De verf moet {s} uur drogen.', ask: 'Hoeveel liter verf heb je nodig voor {c} muur?' },
-      { text: 'Je gaat {c} muur verven. De verf moet {s} uur drogen. Op de bus staat dat je {b} nodig hebt voor {a}.', ask: 'Hoeveel liter verf heb je nodig?' }] },
+      { text: 'Je gaat {c} muur verven. De verf moet {s} uur drogen. Op het blik staat dat je {b} nodig hebt voor {a}.', ask: 'Hoeveel liter verf heb je nodig?' }] },
   { id: 'loon', rows: ['uur', 'loon in €'], one: 'uur', many: 'uur', unit: 'euro', money: true,
     text: 'Voor {a} werk krijg je {b}.', ask: 'Hoeveel krijg je voor {c} werk?',
     a: [3, 4, 5, 6, 8], c: { from: 5, to: 32, step: 1 }, m: { from: 1500, to: 2100, step: 25, per: 100 },

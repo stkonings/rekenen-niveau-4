@@ -2,7 +2,7 @@ import { Q, nl, fromFraction } from '../core/q';
 import { readCell } from '../core/number';
 import { answerOf, count, numbers, show, type TableQuestion } from '../content/tables';
 import { parseWorking, toks, type Node, type Seg, type Tok } from './parse';
-import type { Check, Kind } from './table';
+import { roundingText, withComma, type Check, type Kind } from './table';
 
 /** Level 4: a whole calculation typed in an empty box, one step per line. Any correct route counts, not only the one through 1.
  *  A mistake is named only if the calculation matches it. What the app does not recognise is never called wrong. */
@@ -24,16 +24,18 @@ function value(n: Node, of: (t: Tok) => Q): Q {
 }
 
 /** Reads each sum with the full value of her earlier results, so that a rounded number on paper is not a mistake. */
-function trace(calcs: Calc[], given: Known[]): Step[] | null {
+function trace(calcs: Calc[], given: Known[], x: Q): Step[] | null {
   const known = [...given], steps: Step[] = [];
   for (const calc of calcs) {
-    const origin = (t: Tok): Known | undefined => {
-      const hits = known.filter(k => same(k.typed, t.v) || fits(t, k.exact));
-      return hits.find(k => !k.loose) ?? hits[0];
-    };
-    let typed: Q, exact: Q;
-    try { typed = value(calc.expr, t => t.v); exact = value(calc.expr, t => origin(t)?.exact ?? t.v); } catch { return null; }   // divided by zero
-    const all = toks(calc.expr), from = all.map(origin);
+    const all = toks(calc.expr), options = all.map(t => { const hits = known.filter(k => same(k.typed, t.v) || fits(t, k.exact)), sure = hits.filter(k => !k.loose); return sure.length ? sure : hits; });
+    const full = (from: (Known | undefined)[]) => value(calc.expr, t => from[all.indexOf(t)]?.exact ?? t.v);
+    let typed: Q, exact: Q, from: (Known | undefined)[] = options.map(o => o[0]);
+    try {
+      typed = value(calc.expr, t => t.v); exact = full(from);
+      // The same number can be c and a result of hers. The meaning that leads to the answer then counts.
+      const other = options.flatMap((o, i) => o.slice(1).map(k => from.map((f, at) => (at === i ? k : f)))).find(f => f.some(k => k?.from.includes('b')) && same(full(f), x));
+      if (other) { from = other; exact = x; }
+    } catch { return null; }                                                       // divided by zero
     // A whole number to divide or multiply by needs no origin: 7,20 : 3 = 2,40 and 2,40 x 5 = 12.
     const loose = all.find((t, i) => (from[i] ? from[i]!.loose : !(t.factor && t.v.isInt())));
     const step: Step = { calc, typed: calc.stated.v, exact, from: ['a', 'b', 'c'].filter(x => from.some(k => k?.from.includes(x))).join(''), ok: fits(calc.stated, typed) || fits(calc.stated, exact), ...(loose ? { loose } : {}) };
@@ -42,11 +44,15 @@ function trace(calcs: Calc[], given: Known[]): Step[] | null {
   return steps;
 }
 
-/** The number behind "Antwoord", if there is one. A sum on that line is read as a calculation instead. */
-function typedAnswer(raw: string): { raw: string; line: number } | null {
+/** The number behind "Antwoord", if there is one. A sum on that line is read as a calculation instead.
+ *  In "10 broodjes kosten 7,50 euro" there are two numbers: the right one counts, otherwise the one that is not from the question. */
+function typedAnswer(raw: string, right: Q, asked: Q): { raw: string; line: number } | null {
   const lines = raw.split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
-    const rest = /^\s*antwoord\s*[:=]?(.*)$/i.exec(lines[i])?.[1], number = rest !== undefined && !/\d[^\d]*[-+x*×/:=÷][^\d]*\d/i.test(rest) && /\d[\d.,]*/.exec(rest)?.[0].replace(/[.,]+$/, '');
+    const rest = /^\s*(?:dus\s+)?(?:het\s+|mijn\s+)?(?:eind)?antwoord\s*(?:is\b)?\s*[:=]?(.*)$/i.exec(lines[i])?.[1];
+    if (rest === undefined || /\d[^\d]*(?:[-+*×/:÷]|\bx\b)[^\d]*\d|\bcent/i.test(rest)) continue;
+    const all = (rest.match(/\d[\d.,]*/g) ?? []).map(n => n.replace(/[.,]+$/, '')), is = (n: string, y: Q) => { const r = readCell(n); return r.kind === 'ok' && same(r.value, y); };
+    const others = all.filter(n => !is(n, asked)), number = all.find(n => is(n, right)) ?? others[others.length - 1] ?? all[0];
     if (number) return { raw: number, line: i + 1 };
   }
   return null;
@@ -58,52 +64,65 @@ export function checkWorking(question: TableQuestion, raw: string, field = 'werk
   const fault = (code: string, kind: Kind, text: string, line?: number): Check => ({ faults: [{ field, code, kind, text: several && line ? `Regel ${line}: ${text[0].toLowerCase()}${text.slice(1)}` : text }] });
   if (!raw.trim()) return fault('leeg', 'vorm', `Typ hier je berekening. Zet elke stap op een eigen regel, zoals ${example}.`);
 
-  const p = parseWorking(raw), note = (code: string) => p.notes.find(n => n.code === code), end = typedAnswer(raw), last = end && readCell(end.raw);
-  const point = note('punt')?.line ?? (last?.kind === 'punt' ? end!.line : undefined);
-  if (point) return fault('punt', 'komma', 'Er staat een punt in een getal. Op het examen telt dat als fout. Typ een komma.', point);
+  const p = parseWorking(raw), note = (code: string) => p.notes.find(n => n.code === code), end = typedAnswer(raw, right, c), last = end && readCell(end.raw);
+  const point = note('punt')?.line ?? (last?.kind === 'punt' ? end!.line : undefined), comma = withComma(raw);
+  if (point || (comma !== raw && !checkWorking(question, comma, field).faults.length)) return fault('punt', 'komma', 'Er staat een punt in een getal. Op het examen telt dat als fout. Typ een komma.', point);
 
   const calcs = p.segs.filter((s): s is Calc => s.kind === 'calc'), unfinished = note('geen-uitkomst');
   const noResult = () => fault('geen-uitkomst', 'vorm', 'Schrijf ook de uitkomst op, achter het =-teken.', unfinished!.line);
-  const unknown = () => fault('niet-herkend', 'onbekend', 'De app herkent deze berekening niet. Dat betekent niet dat hij fout is. Staat elke stap op een eigen regel, met een som en een uitkomst? Kies dan nog een keer Controleer.');
+  const unknown = () => fault('niet-herkend', 'onbekend', 'De app herkent deze berekening niet. Dat betekent niet dat je berekening fout is. Staat elke stap op een eigen regel, met een som en een uitkomst? Kies dan nog een keer Controleer.');
   if (!calcs.length) {
     if (unfinished) return noResult();
-    return note('niet-gelezen') ? unknown() : fault('geen-som', 'vorm', `Schrijf ook je sommen op, zoals ${example}. Op het examen leveren je tussenstappen punten op.`);
+    return note('niet-gelezen') ? unknown() : fault('geen-som', 'vorm', `Schrijf ook je sommen op, zoals ${example}. Op het examen krijg je ook punten voor je stappen.`);
   }
-  const steps = trace(calcs, [{ typed: a, exact: a, from: 'a' }, { typed: b, exact: b, from: 'b' }, { typed: c, exact: c, from: 'c' }]);
+  const steps = trace(calcs, [{ typed: a, exact: a, from: 'a' }, { typed: b, exact: b, from: 'b' }, { typed: c, exact: c, from: 'c' }], x);
   if (!steps) return unknown();
 
-  const reached = steps.filter(s => same(s.exact, x) && s.from.includes('b') && !s.loose), wrong = steps.find(s => !s.ok);
+  const reached = steps.filter(s => same(s.exact, x) && s.from.includes('b') && !s.loose), wrong = steps.find((s, i) => !s.ok && !steps.slice(i + 1).some(t => t.ok && same(t.exact, s.exact)));      // a later line may correct it
   const slip = (s: Step) => {
     const early = [0, 1, 2, 3].some(d => [s.exact.round(d), s.exact.cut(d)].some(y => same(y, s.typed)));
-    if (!early) return fault('rekenfout', 'slip', 'De uitkomst van deze som klopt niet. Tik hem nog eens in op je rekenmachine.', s.calc.line);
-    return same(s.exact, x) ? fault('antwoord-afronden', 'slip', 'Bijna goed. Kijk nog eens naar het afronden. Hoeveel cijfers achter de komma vraagt de opgave?', s.calc.line)
-      : fault('te-vroeg-afgerond', 'slip', 'Deze uitkomst is te vroeg afgerond. Neem alle cijfers van je rekenmachine over, of vier cijfers en puntjes.', s.calc.line);
+    if (!early) return fault('rekenfout', 'slip', 'De uitkomst van deze som klopt niet. Tik de som nog eens in op je rekenmachine.', s.calc.line);
+    return same(s.exact, x) ? fault('antwoord-afronden', 'slip', roundingText(question, s.typed, x), s.calc.line)
+      : fault('te-vroeg-afgerond', 'slip', 'Deze uitkomst is te vroeg afgerond. Neem alle cijfers van je rekenmachine over, of vier cijfers achter de komma en puntjes.', s.calc.line);
   };
 
+  if (unfinished && (!reached.length || wrong)) return noResult();
+  if (note('niet-gelezen') && (!reached.length || wrong)) return unknown();         // the line that cannot be read may hold what seems to be missing
   if (reached.length) {                                                            // the route is right; only slips are left
     if (wrong) return slip(wrong);
-    if (!reached.some(s => fits(s.calc.stated, x))) return fault('te-vroeg-afgerond', 'slip', 'Door het afronden van een tussenstap wijkt je antwoord iets af. Reken door met het lange getal in je rekenmachine.', reached[0].calc.line);
-    if (last?.kind === 'ok' && !same(last.value, right)) {
-      return fault('antwoord-anders', 'slip', question.endless && shortened({ v: last.value, dec: last.dec } as Tok, x) ? 'Rond je antwoord af op hele centen.' : `Achter ‘Antwoord’ staat ${end!.raw}. Uit je berekening komt een ander getal.`, end!.line);
+    if (!reached.some(s => fits(s.calc.stated, x))) return fault('te-vroeg-afgerond', 'slip', 'Door het afronden van een tussenstap klopt je antwoord niet precies. Reken door met het lange getal in je rekenmachine.', reached[0].calc.line);
+    const final = steps[steps.length - 1], done = reached[reached.length - 1].calc, said = done.stated;
+    // Without the word "Antwoord" a last line such as "10 broodjes kosten 7,50" is her answer too.
+    const pair = p.segs.filter((s): s is Extract<Seg, { kind: 'pair' }> => s.kind === 'pair' && s.line >= done.line && same(s.left.v, c) && ![a, b, c, m, spare].some(y => y && same(y, s.right.v))).pop();
+    const answer = last?.kind === 'ok' ? { v: last.value, dec: last.dec, text: end!.raw, line: end!.line } : pair && { v: pair.right.v, dec: pair.right.dec, text: nl(pair.right.v, pair.right.dec), line: pair.line };
+    if (answer && !same(answer.v, right)) {
+      const near = question.endless && shortened(answer as unknown as Tok, x);
+      return fault('antwoord-anders', 'slip', near ? answer.dec === 2 ? roundingText(question, answer.v, x) : 'Rond je antwoord af op hele centen.' : `Je antwoord is ${answer.text}, maar uit je berekening komt een ander getal.`, answer.line);
     }
-    return { faults: [], ...(note('breiwerk') ? { tip: 'Je stappen kloppen. Begin voor elke stap een nieuwe regel, dan klopt ook het =-teken.' } : {}) };
+    if (!answer && !reached.includes(final) && ![a, b, c, m, x].some(y => same(y, final.exact))) return fault('welk-antwoord', 'vorm', 'Welke uitkomst is het antwoord op de vraag? Typ het op de laatste regel, achter ‘Antwoord:’.');
+    if (!answer && question.endless && said.dec === 2 && !said.cut && !same(said.v, right)) return fault('antwoord-afronden', 'slip', roundingText(question, said.v, x), done.line);
+    const tip = steps.some(s => !s.ok) ? 'Je hebt een som verbeterd. Haal de oude regel weg, dan is je berekening duidelijk.' : note('breiwerk') ? 'Je stappen kloppen. Zet elke stap op een eigen regel, dan klopt ook het =-teken.'
+      : question.endless && !raw.includes(nl(right, 2)) && !reached.some(s => same(s.calc.stated.v, right)) ? 'Je berekening klopt. Rond het antwoord aan het einde nog af op hele centen.' : '';
+    return { faults: [], ...(tip ? { tip } : {}) };
   }
 
-  const more = c.cmp(a) > 0, B = show(b, question.money), adds = (n: Node): boolean => n.k === 'b' && (n.op === '+' || n.op === '-' || adds(n.a) || adds(n.b));
+  const more = c.cmp(a) > 0, B = show(b, question.money), has = (n: Node, ops: string): boolean => n.k === 'b' && (ops.includes(n.op) || has(n.a, ops) || has(n.b, ops));
   for (const s of steps) {
     // Different mistakes can give the same number, so the numbers she used must fit as well.
     // The extra part, c - a, may be worked out in her head, so for that only the amount has to be there.
     const is = (y: Q, from?: string) => same(s.exact, y) && (from ? s.from === from : s.from.includes('b')), all = toks(s.calc.expr), at = s.calc.line;
-    if (adds(s.calc.expr) && is(b.add(c.sub(a)))) return fault('opgeteld', 'aanpak', `Je hebt ${more ? 'opgeteld' : 'afgetrokken'}. Bij een verhouding gebruik je delen en keer. Ga eerst terug naar 1.`, at);
+    // If another line does end at the right answer, a sum that does not work out is only a slip. So is multiplying first and dividing afterwards.
+    const ends = steps.some(t => t !== s && fits(t.calc.stated, x)), only = !ends && !has(s.calc.expr, ':');
+    if (ends && !s.ok) continue;
+    if (has(s.calc.expr, '+-') && is(b.add(c.sub(a)))) return fault('opgeteld', 'aanpak', `Je hebt ${more ? 'opgeteld' : 'afgetrokken'}. In deze tabel gebruik je delen en keer. Ga eerst terug naar 1.`, at);
     if (is(a.div(b), 'ab') || is(a.div(b).mul(c), 'abc')) return fault('omgedraaid', 'aanpak', 'Je hebt de getallen bij het delen omgedraaid. Welk getal moet 1 worden? Daar deel je door.', at);
-    if (is(b.div(c), 'bc') || is(b.div(c).mul(a), 'abc')) return fault('verkeerd-paar', 'aanpak', `Je deelt door ${nl(c)}, maar ${B} hoort bij ${nl(a)}. Kijk naar de linker kolom van je tabel.`, at);
-    if (is(a.mul(b), 'ab')) return fault('keer-in-plaats-van-delen', 'aanpak', `Je hebt ${B} x ${nl(a)} gedaan. Om terug te gaan naar 1 moet je delen.`, at);
-    if (is(b.mul(c), 'bc')) return fault('verkeerde-kolom', 'aanpak', `Je hebt ${B} x ${nl(c)} gedaan. Vanuit welke kolom doe je keer? Begin bij de kolom van 1.`, at);
+    if (is(b.div(c), 'bc') || is(b.div(c).mul(a), 'abc')) return fault('verkeerd-paar', 'aanpak', `Je deelt door ${nl(c)}, maar ${B} hoort bij ${nl(a)}. Kijk naar de linkerkolom van je tabel.`, at);
+    if (only && is(a.mul(b), 'ab')) return fault('keer-in-plaats-van-delen', 'aanpak', `Je hebt ${B} x ${nl(a)} gedaan. Om terug te gaan naar 1 moet je delen.`, at);
+    if (only && is(b.mul(c), 'bc')) return fault('verkeerde-kolom', 'aanpak', `Je hebt ${B} x ${nl(c)} gedaan, maar ${B} hoort bij ${count(question, a)}. Begin bij de kolom van 1.`, at);
     if (is(m.mul(c.sub(a))) && more) return fault('alleen-erbij', 'aanpak', 'Je hebt berekend wat erbij komt. De vraag gaat over het totaal.', at);
     if (spare && all.some(t => same(t.v, spare)) && ![a, b, c, m].some(y => same(y, spare))) return fault('overbodig-getal', 'aanpak', `${nl(spare)} hoort bij ‘${question.spare!.label}’. Dat getal heb je voor deze vraag niet nodig.`, at);
   }
   if (wrong) return slip(wrong);
-  if (unfinished) return noResult();
   const final = steps[steps.length - 1], loose = steps.find(s => s.loose)?.loose;
   if (same(final.exact, m) && final.from.includes('b') && !final.loose) return fault('stap-mist', 'slip', `Je weet nu wat bij 1 ${question.one} hoort. Schrijf ook de stap naar ${count(question, c)} op.`);
   if (loose && steps.some(s => same(s.exact, x) || fits(s.calc.stated, x))) return fault('stap-mist', 'slip', `Schrijf ook op hoe je aan ${nl(loose.v, loose.dec)} komt.`);

@@ -21,7 +21,7 @@ describe('a typed calculation: 6 broodjes for € 4,50, asked 10', () => {
     ['4,50 : 3 = 1,50\n1,50 x 5 = 7,50'], ['4,50 : 6 = 0,75\n0,75 x 4 = 3\n4,50 + 3 = 7,50'], ['10 : 6 = 1,6667\n4,50 x 1,6667 = 7,50'], ['4,50 x 10 = 45\n45 : 6 = 7,50'],
     ['6 : 4,50 = 1,3333...\n10 : 1,3333... = 7,50'], ['Antwoord: 4,50 : 6 x 10 = 7,50 euro'], ['4,50 : 6 = 0,75 x 10 = 7,50'], ['4,50 : 6 = 0,75\n10 - 6 = 4\n4 x 0,75 = 3\n3 + 4,50 = 7,50'],
   ])('right by any route: %j', raw => expect(code(rolls, raw)).toBe('goed'));
-  test('steps chained with = are right, with advice', () => expect(checkWorking(rolls, '4,50 : 6 = 0,75 x 10 = 7,50').tip).toContain('nieuwe regel'));
+  test('steps chained with = are right, with advice', () => expect(checkWorking(rolls, '4,50 : 6 = 0,75 x 10 = 7,50').tip).toContain('eigen regel'));
   test.each([
     ['', 'vorm leeg'], ['  \n ', 'vorm leeg'], ['7,50', 'vorm geen-som'], ['Antwoord: 7,50 euro', 'vorm geen-som'], ['6 broodjes = 4,50\n1 broodje = 0,75\n10 broodjes = 7,50', 'vorm geen-som'],
     ['4,50 : 6', 'vorm geen-uitkomst'], ['4,50 : 6 = 0,75\n0,75 x 10', 'vorm geen-uitkomst'],
@@ -32,6 +32,30 @@ describe('a typed calculation: 6 broodjes for € 4,50, asked 10', () => {
     ['4,50 x 10 = 45', 'aanpak verkeerde-kolom'], ['4,50 x 6 = 27', 'aanpak keer-in-plaats-van-delen'], ['10 - 6 = 4\n4,50 + 4 = 8,50', 'aanpak opgeteld'], ['4,50 : 6 = 0,75\n0,75 x 4 = 3', 'aanpak alleen-erbij'],
     ['4,50 x 12 = 54', 'aanpak overbodig-getal'], ['4,50 : 7 = 0,64', 'onbekend niet-herkend'], ['ik deel ( door 6 = \n iets', 'onbekend niet-herkend'], ['4,50 : 0 = 0', 'onbekend niet-herkend'],
   ])('%j gives %s', (raw, want) => expect(code(rolls, raw)).toBe(want));
+  test.each([
+    ['Antwoord: 10 broodjes kosten 7,50 euro'], ['Antwoord: voor 10 broodjes betaal je € 7,50'], ['Antwoord: 10 broodjes = 7,50'], ['Dus 10 broodjes kosten 7,50'], ['Het antwoord is 7,50'], ['7,50 - 4,50 = 3\nAntwoord: 7,50'],
+  ])('an answer in her own words: %s', a => expect(code(rolls, `4,50 : 6 = 0,75\n0,75 x 10 = 7,50\n${a}`)).toBe('goed'));
+  test.each([
+    ['10 broodjes kosten 0,75 x 10 = 7,50'], ['0,75 x 10 = 7,50 voor 10 broodjes'], ['0,75 x 10 = 7,50 (10 broodjes)'], ['0,75 x 10 is 7,50'], ['x 10 = 7,50'], ['= 0,75 x 10 = 7,50'], ['10 broodjes*0,75 = 7,50'], ['0,75 euro×10 = 7,50 euro'],
+    ['10 broodjesx€0,75 = 7,50'], ['2) 0,75 x 10 = 7,50'], ['- 0,75 x 10 = 7,50'], ['stap 2 0,75 x 10 = 7,50'], ['10 x 75 cent = 7,50'], [',75 x 10 = 7,50'], ['7,50 = 0,75 x 10'], ['10 broodjes kosten 7,50 want 0,75 x 10 = 7,50'], ['0,75 keer 10 = 7,50'],
+  ])('a second line in her own words: %s', l => expect(code(rolls, `4,50 : 6 = 0,75\n${l}`)).toBe('goed'));
+  test.each([
+    ['4,50 : 6 x 10 = 0,75 x 10 = 7,50'], ['4,50 : 6 = 10 x 0,75 = 7,50'], ['4,50 : 6 = 0,75 en 0,75 x 10 = 7,50'], ['4,50 : 6 = 0,75. 0,75 x 10 = 7,50.'], ['4,50 gedeeld door 6 = 0,75\n0,75 keer 10 = 7,50'], ['4,50 : 6 = 75 cent\n0,75 x 10 = 7,50'],
+  ])('other ways to write it: %j', raw => expect(code(rolls, raw)).toBe('goed'));
+  test('a later line may correct an earlier one', () => expect(checkWorking(rolls, '4,50 : 6 = 0,57\n4,50 : 6 = 0,75\n0,75 x 10 = 7,50')).toMatchObject({ faults: [], tip: expect.stringContaining('Haal de oude regel weg') }));
+  test.each([
+    ['4,50 x 10 = 45\n45 : 6', 'vorm geen-uitkomst'], ['4,50 : 6 = 0,75\n0,75 x 10 =', 'vorm geen-uitkomst'], ['4,50 : 6 = 0,75\n10 broodjes = 0,75 x 10', 'vorm geen-uitkomst'], ['4,50 : 6 = 0,75\n10 broodjes 0,75 x 10 = 7,50', 'onbekend niet-herkend'],
+    ['4,50 : 6 = 0,75\n0,75 x 10 = 7,50\n7,50 + 4,50 = 12', 'vorm welk-antwoord'], ['4,50 : 6 = 0,75\n0,75 x 10 = 7,50\nAntwoord: 10 broodjes = 75 euro', 'slip antwoord-anders'], ['4,50 : 6 = 0,75\n0,75 x 10 = 7,50\nDus 10 broodjes kosten 75 euro', 'slip antwoord-anders'],
+    ['4,50 x 10 = 45\n54 : 6 = 7,50', 'slip rekenfout'], ['4,50 x 10 = 7,50', 'aanpak verkeerde-kolom'],
+  ])('unfinished, unclear or wrong at the end: %j gives %s', (raw, want) => expect(code(rolls, raw)).toBe(want));
+  test('a unit of one letter', () => {
+    const paint: TableQuestion = { ...rolls, contextId: 'verf', rows: ['m²', 'liter verf'], one: 'm²', many: 'm²', unit: 'liter', money: false, a: toFraction(q(8)), b: toFraction(q(6, 5)), c: toFraction(q(36)), spare: { value: toFraction(q(5)), label: 'uur drogen' } };
+    expect(code(paint, '1 m²: 1,2 : 8 = 0,15\n36 m²: 0,15 x 36 = 5,4')).toBe('goed');
+  });
+  test('a result can be the same number as the one asked', () => {
+    const plants: TableQuestion = { ...rolls, contextId: 'planten', b: toFraction(q(24)), c: toFraction(q(8)) };                    // 6 cost 24, asked 8: 24 : 3 = 8 for two plants
+    expect(code(plants, '24 : 3 = 8\n4 x 8 = 32')).toBe('goed');
+  });
   test('the line with the mistake is named, but only if there are more lines', () => {
     expect(checkWorking(rolls, '4,50 : 6 = 0,75\n0,75 x 10 = 75').faults[0].text).toMatch(/^Regel 2: de uitkomst/);
     expect(checkWorking(rolls, '4,50 x 10 = 45').faults[0].text).toMatch(/^Je hebt/);
@@ -43,7 +67,14 @@ describe('a middle step that does not end: 3 kilo for € 4, asked 5', () => {
   test.each([
     ['4 : 3 = 1,33\n1,33 x 5 = 6,65', 'slip te-vroeg-afgerond'], ['4 : 3 = 1,3\n1,3 x 5 = 6,50', 'slip te-vroeg-afgerond'], ['4 : 3 = 1\n1 x 5 = 5', 'slip te-vroeg-afgerond'],
     ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,7', 'slip antwoord-afronden'], ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,6666...\nAntwoord: 6,6666', 'slip antwoord-anders'], ['3 : 4 = 0,75\n0,75 x 5 = 3,75', 'aanpak omgedraaid'],
+    ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,66', 'slip antwoord-afronden'], ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,6666...\nAntwoord: 6,66', 'slip antwoord-anders'], ['4 : 3 = 1.333\n1.333 x 5 = 6,67', 'komma punt'],
   ])('%j gives %s', (raw, want) => expect(code(apples, raw)).toBe(want));
+});
+
+test('rounding advice fits the question', () => {
+  const text = (z: TableQuestion, raw: string) => checkWorking(z, raw).faults[0]?.text;
+  expect(text(rolls, '4,50 : 6 x 10 = 8')).toContain('Rond hier niet af'); expect(text(apples, '4 : 3 x 5 = 6,66')).toContain('derde cijfer'); expect(text(apples, '4 : 3 x 5 = 6,7')).toContain('Wat staat daarover in de vraag');
+  expect(checkWorking(apples, '4 : 3 x 5 = 6,6666...').tip).toContain('hele centen'); expect(checkWorking(apples, '4 : 3 x 5 = 6,6666... = 6,67').tip).toBeUndefined();
 });
 
 describe('the table from the text', () => {

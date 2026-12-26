@@ -17,7 +17,7 @@ export const CONCEPTS: Concept[] = [
     when: 'Bij elke verhoudingstabel. Komt er een lang getal uit de tussenstap? Reken dan door met dat lange getal. Rond pas aan het eind af.',
     example: { ask: 'Een auto rijdt 420 km op 27 liter benzine. Hoeveel hele kilometers rijdt hij op 40 liter?', rows: [['liter', '27', '1', '40'], ['km', '420', '15,5555...', '622,2222...']], lines: ['420 : 27 = 15,5555...', '15,5555... x 40 = 622,2222...', 'Antwoord: 622 km'] },
     care: 'Rond de tussenstap niet af. Met 16 krijg je 16 x 40 = 640 km. Dat is 18 km te veel. Laat het lange getal in je rekenmachine staan.',
-    tryIt: { ask: '9 planten kosten samen € 40. Hoeveel kosten 14 planten? Rond af op centen.', answer: '€ 62,22', lines: ['40 : 9 = 4,4444...', '4,4444... x 14 = 62,2222...'] } },
+    tryIt: { ask: '9 planten kosten samen € 40. Hoeveel kosten 14 planten? Rond af op hele centen.', answer: '€ 62,22', lines: ['40 : 9 = 4,4444...', '4,4444... x 14 = 62,2222...'] } },
   { id: 'opschrijven', title: 'Je berekening opschrijven',
     what: 'Je laat zien hoe je aan je antwoord komt. Op het examen typ je je stappen in. Je kladpapier telt niet mee.',
     when: 'Altijd als de vraag om een berekening of uitleg vraagt. Twijfel je? Typ je stappen dan ook.',

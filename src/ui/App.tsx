@@ -7,6 +7,7 @@ import { newId, openStore, type Session, type Store } from '../storage/store';
 import { Exercise } from './Exercise';
 import { Explain } from './Explain';
 import { Choice, End, Home, type SaveState } from './Home';
+import { tint } from './Picture';
 import { Result } from './Result';
 import { Share } from './Share';
 import { CAN_SHARE, useSharing } from './useSharing';
@@ -27,7 +28,7 @@ function useSaving() {
     try {
       while (queue.current.length) { store.current ??= await openStore(); await queue.current[0].run(store.current); queue.current.shift(); }
       setState('goed');
-    } catch { setState('mislukt'); } finally { busy.current = false; }
+    } catch { store.current = null; setState('mislukt'); } finally { busy.current = false; }
   }, []);
   const write = useCallback((kind: string, run: (s: Store) => Promise<void>) => {
     const q = queue.current, last = q.length - 1;
@@ -74,7 +75,7 @@ export function App() {
 
   const now = () => new Date().toISOString();
   const keep = (d: Draft) => { setDraft(d); write('draft', s => s.saveDraft(d)); };
-  const done = session ? inSession(p, session.id).length : 0;
+  const seen = session ? inSession(p, session.id).map(a => a.question.contextId) : [], done = seen.length;
   const open = session && done < SESSION_SIZE && Date.now() - Date.parse(session.startedAt) < SESSION_HOURS * 36e5 ? session : null;
 
   const start = (level?: Level, list = records) => {
@@ -94,20 +95,23 @@ export function App() {
     setScreen({ name: 'klaar', record, last });
   };
   const home = () => setScreen({ name: 'begin' });
+  // In the installed app the bar of the phone takes the colour of the screen.
+  const top = screen.name === 'oefening' && draft ? tint(draft.question.contextId) : screen.name === 'klaar' ? tint(screen.record.question.contextId) : screen.name === 'begin' || screen.name === 'einde' ? '#0f5163' : tint('');
+  useEffect(() => { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top); }, [top]);
 
   let view;
   switch (screen.name) {
     case 'laden': return <p className="loading">Even laden</p>;
     case 'leesfout': return (
       <div className="page"><div><h1>Je voortgang kan nu niet worden gelezen</h1><p>Er is niets gewist of overschreven. Sluit andere vensters van deze app en probeer het opnieuw.</p>
-        <div className="go"><button className="btn" onClick={() => void load()}>Opnieuw proberen</button><button className="btn quiet" onClick={() => { saving.turnOff(); deviceId.current = newId(); home(); }}>Oefenen zonder bewaren</button></div></div></div>
+        <div className="go"><button className="btn" onClick={() => void load()}>Opnieuw proberen</button><button className="btn quiet" onClick={() => { saving.turnOff(); deviceId.current = newId(); home(); }}>Oefenen zonder te bewaren</button></div></div></div>
     );
     case 'keuze': view = <Choice onPick={pick} onBack={home} />; break;
     case 'delen': view = <Share state={sharing.state} code={sharing.code} onConnect={sharing.connect} onSync={() => void sync()} onStop={sharing.stop} onBack={home} />; break;
-    case 'oefening': view = draft && <Exercise key={draft.id} draft={draft} place={`Oefening ${Math.min(done + 1, SESSION_SIZE)} van ${SESSION_SIZE}`} onChange={keep} onDone={complete} onStop={home} onExplain={() => setExplain(true)} covered={explain} />; break;
+    case 'oefening': view = draft && <Exercise key={draft.id} draft={draft} place={`Oefening ${Math.min(done + 1, SESSION_SIZE)} van ${SESSION_SIZE}`} done={done} onChange={keep} onDone={complete} onStop={home} onExplain={() => setExplain(true)} covered={explain} />; break;
     case 'klaar': view = <Result record={screen.record} last={screen.last} nextLevel={p.level ?? 1} final={done >= SESSION_SIZE} onNext={() => (done >= SESSION_SIZE ? setScreen({ name: 'einde' }) : start())} onStop={home} />; break;
-    case 'einde': view = <End fact={sessionFact(p, session?.id ?? '')} count={done} save={saving.state} share={sharing.state} onHome={home} onMore={() => start()} onRetry={() => void saving.flush()} />; break;
-    default: view = <Home progress={p} draft={draft} done={open ? done : 0} save={saving.state} share={sharing.state} onShare={CAN_SHARE && saving.state !== 'uit' ? () => setScreen({ name: 'delen' }) : undefined} notes={notes} now={new Date()} onStart={begin} onExample={() => start(1)} onExplain={() => setExplain(true)} onRetry={() => (saving.state === 'uit' ? location.reload() : void saving.flush())} />;
+    case 'einde': view = <End fact={sessionFact(p, session?.id ?? '')} count={done} seen={seen} save={saving.state} share={sharing.state} onHome={home} onMore={() => start()} onRetry={() => void saving.flush()} />; break;
+    default: view = <Home progress={p} draft={draft} done={open || draft ? done : 0} seen={seen} save={saving.state} share={sharing.state} onShare={CAN_SHARE && saving.state !== 'uit' ? () => setScreen({ name: 'delen' }) : undefined} notes={notes} now={new Date()} onStart={begin} onExample={() => start(1)} onExplain={() => setExplain(true)} onRetry={() => (saving.state === 'uit' ? location.reload() : void saving.flush())} />;
   }
   return <>{view}{explain && <Explain onClose={() => setExplain(false)} back={screen.name === 'oefening' ? 'Terug naar de oefening' : 'Sluiten'} />}</>;
 }
