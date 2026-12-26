@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-bestand/
+*.log
+.env*
+
+# Kept on this computer only: design notes, the design prototype and tool settings
+docs/
+prototype/
+.claude/
