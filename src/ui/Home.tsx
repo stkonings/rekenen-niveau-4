@@ -1,7 +1,9 @@
+import { useRef } from 'react';
+import type { Level } from '../content/tables';
 import type { Progress } from '../learning/progress';
 import { SESSION_SIZE, thisWeek } from '../learning/progress';
 import type { Draft } from '../learning/exercise';
-import { BackIcon, BadIcon, BookIcon, DevicesIcon, EyeIcon, NextIcon, OkIcon } from './icons';
+import { BackIcon, BadIcon, BookIcon, DevicesIcon, EyeIcon, LevelIcon, NextIcon, OkIcon } from './icons';
 import { Picture, Route } from './Picture';
 import { TableView } from './TableView';
 import { Text } from './Text';
@@ -26,8 +28,8 @@ const when = (iso: string, now: Date) => {
   return `${days === 0 ? 'vandaag' : days === 1 ? 'gisteren' : d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })} om ${time} uur`;
 };
 
-interface Props { progress: Progress; draft: Draft | null; done: number; seen?: string[]; save: SaveState; share: ShareState; onShare?: () => void; notes: { newer: number; unreadable: number }; now: Date; onStart: () => void; onExample: () => void; onExplain: () => void; onRetry: () => void }
-export function Home({ progress: p, draft, done, seen, save, share, onShare, notes, now, onStart, onExample, onExplain, onRetry }: Props) {
+interface Props { progress: Progress; draft: Draft | null; done: number; seen?: string[]; save: SaveState; share: ShareState; onShare?: () => void; notes: { newer: number; unreadable: number }; now: Date; onStart: () => void; onLevel: () => void; onExample: () => void; onExplain: () => void; onRetry: () => void }
+export function Home({ progress: p, draft, done, seen, save, share, onShare, notes, now, onStart, onLevel, onExample, onExplain, onRetry }: Props) {
   const week = thisWeek(p, now), latest = p.attempts[p.attempts.length - 1], busy = !!draft || done > 0, refused = share === 'toegang' || share === 'sleutel';
   return (
     <div className="start">
@@ -42,7 +44,7 @@ export function Home({ progress: p, draft, done, seen, save, share, onShare, not
         <Route done={done} seen={seen} />
         <button className="btn big" onClick={onStart}>{draft ? 'Ga verder' : 'Start'}<NextIcon /></button>
         <p className="count">{busy ? `Oefening ${Math.min(done + 1, SESSION_SIZE)} van ${SESSION_SIZE}` : `${SESSION_SIZE} oefeningen`}</p>
-        <div className="more"><button className="link" onClick={onExplain}><BookIcon />Lees de uitleg</button>{!draft && p.level !== null && <button className="link" onClick={onExample}><EyeIcon />Bekijk een voorbeeld</button>}</div>
+        <div className="more"><button className="link" onClick={onExplain}><BookIcon />Lees de uitleg</button>{p.level !== null && <button className="link" onClick={onLevel}><LevelIcon />Makkelijker of moeilijker</button>}{!draft && p.level !== null && <button className="link" onClick={onExample}><EyeIcon />Bekijk een voorbeeld</button>}</div>
       </main>
       <section className="demo" aria-label="Voorbeeld">
         <TableView rows={['kaartjes', 'prijs in €']} arrows={['done', 'done']} slots={demo} fresh={[1, 2]} />
@@ -63,12 +65,13 @@ export function Home({ progress: p, draft, done, seen, save, share, onShare, not
   );
 }
 
-/** The table in small: filled in as an example, or still to do. */
-const MiniTable = ({ full }: { full?: boolean }) => (
+/** The table in small, with the cells that are filled in at each level. Dashed arrows are still to do. */
+const CELLS: Record<Level, string> = { 1: 'M13 32h11M43 32h10M72 32h11M13 52h11M43 52h10M72 52h11', 2: 'M13 32h11M43 32h10M72 32h11M13 52h11M43 52h10', 3: 'M13 32h11M43 32h10M72 32h11M13 52h11', 4: 'M43 32h10' };
+const MiniTable = ({ level }: { level: Level }) => (
   <svg className="minitable" viewBox="0 0 96 72" aria-hidden="true">
     <rect x="4" y="22" width="88" height="40" rx="6" fill="#fff" /><path d="M33 22h30v40H33z" fill="var(--one)" /><path d="M4 42h88M33 22v40M63 22v40" stroke="var(--ink)" strokeWidth="2" /><rect x="4" y="22" width="88" height="40" rx="6" fill="none" stroke="var(--ink)" strokeWidth="2.5" />
-    <path d="M18 19C18 4 46 4 46 16m-5-5l5 6 5-6M51 19C51 4 78 4 78 16m-5-5l5 6 5-6" fill="none" stroke={full ? 'var(--ink)' : 'var(--line)'} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={full ? undefined : '3 5'} />
-    <path d={full ? 'M13 32h11M43 32h10M72 32h11M13 52h11M43 52h10M72 52h11' : 'M13 32h11M43 32h10M72 32h11M13 52h11'} stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" />
+    <path d="M18 19C18 4 46 4 46 16m-5-5l5 6 5-6M51 19C51 4 78 4 78 16m-5-5l5 6 5-6" fill="none" stroke={level < 3 ? 'var(--ink)' : 'var(--line)'} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={level < 3 ? undefined : '3 5'} />
+    <path d={CELLS[level]} stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" />
   </svg>
 );
 
@@ -78,8 +81,31 @@ export function Choice({ onPick, onBack }: { onPick: (value: '1' | '3') => void;
       <button className="link" onClick={onBack}><BackIcon />Terug</button>
       <h1>Verhoudingstabel via 1</h1>
       <p>Hoe wil je beginnen?</p>
-      <button className="btn quiet option" onClick={() => onPick('1')}><MiniTable full /><b>Eerst een voorbeeld</b><span>Je kijkt mee en vult daarna zelf één vak in.</span></button>
-      <button className="btn quiet option" onClick={() => onPick('3')}><MiniTable /><b>Zelf proberen</b><span>Je vult meteen de hele tabel in. Gaat het mis, dan krijg je meer hulp.</span></button>
+      <button className="btn quiet option" onClick={() => onPick('1')}><MiniTable level={1} /><b>Eerst een voorbeeld</b><span>Je kijkt mee en vult daarna zelf één vak in.</span></button>
+      <button className="btn quiet option" onClick={() => onPick('3')}><MiniTable level={3} /><b>Zelf proberen</b><span>Je vult meteen de hele tabel in. Gaat het mis, dan krijg je meer hulp.</span></button>
+    </div></div>
+  );
+}
+
+const CHOICES: [level: Level, name: string, what: string][] = [
+  [1, 'Voorbeeld bekijken', 'Je kijkt mee hoe je een tabel invult.'],
+  [2, 'Eén vak invullen', 'De tabel is bijna af. Jij vult het lege vak in.'],
+  [3, 'Hele tabel invullen', 'De getallen uit de tekst staan er al in. Jij rekent de rest uit.'],
+  [4, 'Zelf een tabel maken', 'Je haalt de getallen zelf uit een tekst. Dit lijkt het meest op het examen.'],
+];
+/** `open`: the level of an exercise that is not finished yet. */
+export function Levels({ now, open, onPick, onBack }: { now: Level | null; open?: Level; onPick: (level: Level) => void; onBack: () => void }) {
+  const shownAt = useRef(Date.now());                                              // the second tap of a double tap is not a choice
+  return (
+    <div className="page choice levels"><div>
+      <button className="link" onClick={onBack}><BackIcon />Terug</button>
+      <h1>Kies hoe je wilt oefenen</h1>
+      <p>Je begint meteen met je keuze. Gaat het goed, dan wordt het daarna moeilijker. Gaat het mis, dan krijg je meer hulp.</p>
+      {open && <p>Je bent nog bezig met ‘{CHOICES[open - 1][1]}’. Kies je iets anders, dan stopt die oefening.</p>}
+      {CHOICES.map(([level, name, what]) => (
+        <button key={level} className={`btn quiet option ${level === now ? 'now' : ''}`} aria-current={level === now || undefined} onClick={() => { if (Date.now() - shownAt.current > 400) onPick(level); }}>
+          <MiniTable level={level} /><b>{name}</b><span>{level === now && <strong>Hier ben je nu. </strong>}{what}</span></button>
+      ))}
     </div></div>
   );
 }

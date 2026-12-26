@@ -6,12 +6,12 @@ export type Slot = { text?: string; field?: Field };
 export interface TableSlots { a: Slot; b: Slot; c: Slot; op1t: Slot; op1b: Slot; m: Slot; op2t: Slot; op2b: Slot; x: Slot }
 type ArrowState = 'todo' | 'now' | 'done';
 interface Props {
-  rows: [string, string]; slots: TableSlots; arrows: [ArrowState, ArrowState]; small?: boolean; plain?: boolean;   // plain: without arrows
+  rows: [string, string]; slots: TableSlots; arrows: [ArrowState, ArrowState]; small?: boolean; plain?: boolean; goal?: boolean;   // plain: without arrows, goal: the answer cell stands out
   fresh?: number[];                        // steps (1: to the 1, 2: from the 1) that were just done: their arrows draw themselves
   renderField?: (field: Field, label: string) => ReactNode;
 }
 
-export function TableView({ rows, slots, arrows, small, plain, fresh = [], renderField }: Props) {
+export function TableView({ rows, slots, arrows, small, plain, goal, fresh = [], renderField }: Props) {
   const box = useRef<HTMLDivElement>(null), [paths, setPaths] = useState<string[]>([]);
   // The paths stay the same elements while she types, so an arrow draws itself once and not at every key.
   useLayoutEffect(() => {
@@ -30,7 +30,7 @@ export function TableView({ rows, slots, arrows, small, plain, fresh = [], rende
     <div className={cls}>{s.field && renderField ? renderField(s.field, names[s.field] ?? '') : <span className={`val ${s.text ? s.text === '?' ? 'asked' : '' : 'wait'} ${(s.text ?? '').length > 7 ? 'long' : ''}`}>{s.text ?? ''}</span>}</div>
   );
   return (
-    <div className={`vt ${small ? 'small' : ''} ${plain ? 'plain' : ''} ${fresh.map(n => `new${n}`).join(' ')}`} role="group" aria-label="Verhoudingstabel" ref={box}>
+    <div className={`vt ${small ? 'small' : ''} ${plain ? 'plain' : ''} ${goal ? 'goal' : ''} ${fresh.map(n => `new${n}`).join(' ')}`} role="group" aria-label="Verhoudingstabel" ref={box}>
       <div className="sheet" /><div className="one-bg" />
       <svg aria-hidden="true">{paths.map((d, i) => { const n = Math.floor(i / 3) % 2, state = arrows[n]; return <path key={i} d={d} pathLength={state === 'todo' ? undefined : 1} className={`${state} a${n + 1} p${i % 3}`} />; })}</svg>
       <div className="lab" style={{ gridArea: '2/1' }}>{rows[0]}</div><div className="lab" style={{ gridArea: '3/1' }}>{rows[1]}</div>

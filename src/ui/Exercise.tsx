@@ -29,7 +29,7 @@ export function stepTitle(z: TableQuestion, step: StepId): [title: string, help:
     case 'kijk-verder': return ['Dan naar wat je zoekt', `Je doet boven en onder keer ${nl(v.c)}. Je begint bij de 1.`];
     case 'vak': return ['Vul het lege vak in', z.hide === 'tussen' ? `Wat hoort bij 1 ${z.one}? Kijk naar de pijl.` : 'Reken verder vanaf de 1. Kijk naar de pijl.'];
     case 'gat': return ['Maak de regel af', 'Elke stap in de tabel krijgt een eigen regel. Welk getal mist er?'];
-    case 'schatting': return ['Wordt het meer of minder?', z.ask];
+    case 'schatting': return ['Schat het eindantwoord', 'De tussenstap komt hierna.'];
     case 'naar-1': return [`Reken terug naar 1 ${z.one}`, z.endless ? 'Wat je boven doet, doe je onder ook. Krijg je een lang getal? Typ dan minstens vier cijfers achter de komma.' : 'Wat je boven doet, doe je onder ook.'];
     case 'verder': return [`Reken door naar ${count(z, v.c)}`, z.endless ? 'Begin bij de 1. Reken met minstens vier cijfers achter de komma. Rond alleen het antwoord af, op hele centen.' : 'Begin bij de 1. Doe boven en onder weer hetzelfde.'];
     case 'regels': return ['Schrijf je berekening op', `Typ achter elk =-teken de som en de uitkomst.${long}`];
@@ -186,7 +186,7 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
   });
 
   const { slots, arrows } = slotsFor(draft), l = lines(z), small = step === 'gat' || step === 'regels' || step === 'opschrijven', hints = hintsFor(z, step);
-  const table = step !== 'rijen' && <TableView rows={z.rows} slots={slots} arrows={arrows} small={small} plain={step === 'opzetten'} fresh={step === 'kijk-naar-1' ? [1] : step === 'kijk-verder' ? [2] : fresh} renderField={field} />;
+  const table = step !== 'rijen' && <TableView rows={z.rows} slots={slots} arrows={arrows} small={small} plain={step === 'opzetten' || step === 'schatting'} goal={step === 'schatting'} fresh={step === 'kijk-naar-1' ? [1] : step === 'kijk-verder' ? [2] : fresh} renderField={field} />;
   const fixed = (left: string, right: string) => <li key={left}><span><Text>{`${left} = ${right} ${z.unit}`}</Text></span></li>;
   const gapLine = z.hide === 'tussen'
     ? <li key="gat"><span><Text>{`${l.toOne.left} = ${l.toOne.sum.split(' ')[0]} :`}</Text></span> {field('gat', 'Het getal dat mist')} <span><Text>{`= ${l.toOne.result} ${z.unit}`}</Text></span></li>
@@ -231,7 +231,7 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
         </section>
         <main className="work" onPointerDown={() => setPeek(false)}>
           <div className="head" key={step}><p className="stepno">Stap {draft.step + 1} van {stepsOf(z).length}</p><h1 tabIndex={-1}>{title}</h1></div>
-          {step !== 'schatting' && <p className="help">{help}</p>}
+          <p className="help">{help}</p>
           {step === 'opzetten' && <p className="turn">{turn ? <>Nu: <b>{turn[0]}</b>, {turn[1]}</> : 'De vakken zijn vol. Kies nu Controleer.'}</p>}
           <div className={`${typedLines || step === 'opschrijven' ? 'split' : ''} ${choice ? '' : 'see'}`}>
             {table}
@@ -240,6 +240,7 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
           </div>
           {choice && <div className="choices see" role="group" aria-label={title}>
             {step === 'waarom' && <p className="ask"><Text>{`Waarom staat ${slots.b.text} onder ${slots.a.text}?`}</Text></p>}
+            {step === 'schatting' && <p className="ask"><Text>{`Hoort er bij ${count(z, numbers(z).c)} meer of minder dan ${amount(z, numbers(z).b)}?`}</Text></p>}
             {options.map(o => <button key={o.id} className={`btn quiet option ${responseOf(draft, step)?.tries.some(t => !t.right && t.raw[step] === o.id) ? 'tried' : ''}`} onClick={() => judge({ ...draft, values: { ...draft.values, [step]: o.id } })}>{o.id === 'meer' ? <UpIcon /> : o.id === 'minder' ? <DownIcon /> : null}<Text>{o.text}</Text></button>)}
           </div>}
         </main>

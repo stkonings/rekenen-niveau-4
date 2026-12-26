@@ -2,17 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isQuestion, isResponses, readRecords, type AppRecord, type AttemptRecord } from '../core/records';
 import type { Level } from '../content/tables';
 import { finish, isDone, newDraft, type Draft, type Feedback } from '../learning/exercise';
-import { inSession, nextQuestion, progress, sessionFact, SESSION_SIZE, START_SETTING } from '../learning/progress';
+import { inSession, nextQuestion, progress, LEVEL_SETTING, sessionFact, SESSION_SIZE, START_SETTING } from '../learning/progress';
 import { newId, openStore, type Session, type Store } from '../storage/store';
 import { Exercise } from './Exercise';
 import { Explain } from './Explain';
-import { Choice, End, Home, type SaveState } from './Home';
+import { Choice, End, Home, Levels, type SaveState } from './Home';
 import { tint } from './Picture';
 import { Result } from './Result';
 import { Share } from './Share';
 import { CAN_SHARE, useSharing } from './useSharing';
 
-type Screen = { name: 'laden' } | { name: 'leesfout' } | { name: 'begin' } | { name: 'keuze' } | { name: 'delen' } | { name: 'oefening' } | { name: 'klaar'; record: AttemptRecord; last: Feedback | null } | { name: 'einde' };
+type Screen = { name: 'laden' } | { name: 'leesfout' } | { name: 'begin' } | { name: 'keuze' } | { name: 'niveau' } | { name: 'delen' } | { name: 'oefening' } | { name: 'klaar'; record: AttemptRecord; last: Feedback | null } | { name: 'einde' };
 const SESSION_HOURS = 12;
 
 const isDraft = (x: unknown): x is Draft => { const d = x as Draft; return typeof x === 'object' && x !== null && typeof d.id === 'string' && typeof d.sessionId === 'string' && typeof d.step === 'number' && typeof d.values === 'object' && d.values !== null && isQuestion(d.question) && isResponses(d.responses) && !isDone(d); };
@@ -85,9 +85,15 @@ export function App() {
     setScreen({ name: 'oefening' });
   };
   const begin = () => { if (draft) setScreen({ name: 'oefening' }); else if (p.level === null) setScreen({ name: 'keuze' }); else start(); };
-  const pick = (value: '1' | '3') => {
-    const r: AppRecord = { id: newId(), schema: 1, deviceId: deviceId.current, at: now(), type: 'setting', key: START_SETTING, value }, list = [...records, r];
-    setRecords(list); write('record', async s => { await s.add(r); void sync(); }); start(undefined, list);
+  const set = (key: string, value: string) => {
+    const r: AppRecord = { id: newId(), schema: 1, deviceId: deviceId.current, at: now(), type: 'setting', key, value }, list = [...records, r];
+    setRecords(list); write('record', async s => { await s.add(r); void sync(); }); return list;
+  };
+  const pick = (value: '1' | '3') => start(undefined, set(START_SETTING, value));
+  /** An exercise that is still open goes on if it has the chosen level. Otherwise a new one takes its place, as the page says. */
+  const pickLevel = (level: Level) => {
+    const list = level === p.level ? records : set(LEVEL_SETTING, String(level));
+    if (draft?.question.level === level) setScreen({ name: 'oefening' }); else start(undefined, list);
   };
   const complete = (d: Draft, last: Feedback | null) => {
     const record = finish(d, deviceId.current, now());
@@ -107,11 +113,12 @@ export function App() {
         <div className="go"><button className="btn" onClick={() => void load()}>Opnieuw proberen</button><button className="btn quiet" onClick={() => { saving.turnOff(); deviceId.current = newId(); home(); }}>Oefenen zonder te bewaren</button></div></div></div>
     );
     case 'keuze': view = <Choice onPick={pick} onBack={home} />; break;
+    case 'niveau': view = <Levels now={p.level} open={draft?.question.level} onPick={pickLevel} onBack={home} />; break;
     case 'delen': view = <Share state={sharing.state} code={sharing.code} onConnect={sharing.connect} onSync={() => void sync()} onStop={sharing.stop} onBack={home} />; break;
     case 'oefening': view = draft && <Exercise key={draft.id} draft={draft} place={`Oefening ${Math.min(done + 1, SESSION_SIZE)} van ${SESSION_SIZE}`} done={done} onChange={keep} onDone={complete} onStop={home} onExplain={() => setExplain(true)} covered={explain} />; break;
     case 'klaar': view = <Result record={screen.record} last={screen.last} nextLevel={p.level ?? 1} final={done >= SESSION_SIZE} onNext={() => (done >= SESSION_SIZE ? setScreen({ name: 'einde' }) : start())} onStop={home} />; break;
     case 'einde': view = <End fact={sessionFact(p, session?.id ?? '')} count={done} seen={seen} save={saving.state} share={sharing.state} onHome={home} onMore={() => start()} onRetry={() => void saving.flush()} />; break;
-    default: view = <Home progress={p} draft={draft} done={open || draft ? done : 0} seen={seen} save={saving.state} share={sharing.state} onShare={CAN_SHARE && saving.state !== 'uit' ? () => setScreen({ name: 'delen' }) : undefined} notes={notes} now={new Date()} onStart={begin} onExample={() => start(1)} onExplain={() => setExplain(true)} onRetry={() => (saving.state === 'uit' ? location.reload() : void saving.flush())} />;
+    default: view = <Home progress={p} draft={draft} done={open || draft ? done : 0} seen={seen} save={saving.state} share={sharing.state} onShare={CAN_SHARE && saving.state !== 'uit' ? () => setScreen({ name: 'delen' }) : undefined} notes={notes} now={new Date()} onStart={begin} onLevel={() => setScreen({ name: 'niveau' })} onExample={() => start(1)} onExplain={() => setExplain(true)} onRetry={() => (saving.state === 'uit' ? location.reload() : void saving.flush())} />;
   }
   return <>{view}{explain && <Explain onClose={() => setExplain(false)} back={screen.name === 'oefening' ? 'Terug naar de oefening' : 'Sluiten'} />}</>;
 }

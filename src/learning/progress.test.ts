@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { readRecords, type AppRecord, type AttemptRecord, type Result } from '../core/records';
 import { makeQuestion, type Level } from '../content/tables';
-import { inSession, nextQuestion, progress, sessionFact, START_SETTING, thisWeek } from './progress';
+import { inSession, LEVEL_SETTING, nextQuestion, progress, sessionFact, START_SETTING, thisWeek } from './progress';
 
 let n = 0;
 const at = (i: number) => new Date(Date.UTC(2027, 0, 5, 10, i)).toISOString();
@@ -26,6 +26,17 @@ describe('help level', () => {
     r.push(attempt(4, 'fout')); expect(progress(r).level).toBe(3);
     r.push(attempt(3, 'fout')); expect(progress(r).level).toBe(2);
     r.push(attempt(2, 'fout')); expect(progress(r).level).toBe(2);
+  });
+  test('she can choose the level at any time, and the results go on from there', () => {
+    const own = (value: string): AppRecord => ({ ...choice(value), key: LEVEL_SETTING }) as AppRecord;
+    const r = [choice('1'), attempt(1, 'goed'), attempt(2, 'goed'), attempt(3, 'goed')]; expect(progress(r).level).toBe(4);
+    for (const level of [1, 2, 3, 4] as Level[]) { const p = progress([...r, own(String(level))]); expect(p.level).toBe(level); expect(nextQuestion(p, 7).level).toBe(level); expect(p.attempts).toHaveLength(3); }
+    r.push(own('2')); expect(progress([...r, attempt(2, 'fout')]).level).toBe(2); expect(progress([...r, attempt(2, 'goed')]).level).toBe(3);
+    r.push(own('4')); expect(progress([...r, attempt(4, 'goed')]).level).toBe(4); expect(progress([...r, attempt(4, 'fout')]).level).toBe(3);
+    expect(progress([...r].reverse())).toEqual(progress(r));                       // the order of arrival from another device does not matter
+    for (const odd of ['', '0', '5', '12', 'x']) expect(progress([...r, own(odd)]).level).toBe(4);
+    expect(progress([...r, own('1'), choice('3')]).level).toBe(1);                 // the starting choice counts only once
+    expect(readRecords(JSON.parse(JSON.stringify(r)))).toMatchObject({ newer: 0, unreadable: 0 });
   });
   test('an extra example does not lower the level', () => { expect(progress([choice('3'), attempt(3, 'deels'), attempt(1, 'goed')]).level).toBe(3); expect(progress([choice('3'), attempt(3, 'goed'), attempt(1, 'goed')]).level).toBe(4); });
   test('the empty cell alternates: first the last cell, then the middle one', () => {

@@ -3,6 +3,7 @@ import { makeQuestion, type Level, type TableQuestion } from '../content/tables'
 
 export const SESSION_SIZE = 5;
 export const START_SETTING = 'begin:VH-01';      // '1' = first an example, '3' = try it yourself
+export const LEVEL_SETTING = 'niveau:VH-01';     // '1' to '4', chosen by herself at any time. From there the results move the level again.
 
 export interface Progress { level: Level | null; attempts: AttemptRecord[]; next: { hide: 'eind' | 'tussen'; endless: boolean } }
 
@@ -14,6 +15,7 @@ export function progress(records: AppRecord[]): Progress {
   for (const r of sorted) {
     if (r.type === 'setting') {
       if (r.key === START_SETTING && level === null) level = r.value === '3' ? 3 : 1;
+      if (r.key === LEVEL_SETTING && /^[1-4]$/.test(r.value)) level = Number(r.value) as Level;
       continue;
     }
     attempts.push(r);

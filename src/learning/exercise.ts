@@ -101,7 +101,7 @@ function praise(z: TableQuestion, step: StepId): Feedback | null {
   const v = numbers(z), s = solution(z);
   switch (step) {
     case 'waarom': return { type: 'goed', title: 'Klopt', text: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Daarom staan ze onder elkaar.` };
-    case 'schatting': return { type: 'goed', title: 'Klopt', text: `Het antwoord is dus ${s.schatting} dan ${amount(z, v.b)}. Ga nu eerst naar 1.` };
+    case 'schatting': return { type: 'goed', title: 'Klopt', text: `Bij ${count(z, v.c)} hoort dus ${s.schatting} dan ${amount(z, v.b)}. Ga nu eerst naar 1.${s.schatting === 'meer' ? ' Bij die tussenstap wordt het getal wel kleiner.' : ''}` };
     case 'naar-1': return { type: 'goed', title: 'Klopt', text: `Je weet nu wat bij 1 ${z.one} hoort: ${s.m} ${z.unit}.` };
     case 'verder': return { type: 'goed', title: 'Klopt, de tabel is af', text: 'Schrijf nu op wat je op je rekenmachine typte.' };
     case 'vak': return { type: 'goed', title: 'Klopt, de tabel is af', text: 'Zo schrijf je het op. Er mist nog één getal.' };
@@ -117,7 +117,7 @@ function explain(z: TableQuestion, step: StepId, fault?: Fault, hers = '', wrong
   const arrows = (sign: string) => (wrong.some(f => f.startsWith('op')) ? `Op beide pijlen hoort ${sign}. ` : ''), stop = (sum: string) => (sum.endsWith('...') ? sum : `${sum}.`);
   const text = {
     waarom: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Daarom staan ze onder elkaar.`,
-    schatting: `${count(z, v.c)} is ${s.schatting} dan ${nl(v.a)}. Dus het wordt ook ${s.schatting} dan ${amount(z, v.b)}.`,
+    schatting: `${count(z, v.c)} is ${s.schatting} dan ${nl(v.a)}. Dus hoort er bij ${count(z, v.c)} ook ${s.schatting} dan ${amount(z, v.b)}.`,
     'naar-1': `${arrows(s.op1t)}Onder wordt het ${stop(`${l.toOne.sum} = ${s.m}`)}`,
     verder: `${arrows(s.op2t)}Onder wordt het ${l.toAsked.sum} = ${s.x}.`,
     vak: z.hide === 'tussen' ? `De som is ${l.toOne.sum} = ${s.m}.` : `De som is ${l.toAsked.sum} = ${s.x}.`,
@@ -182,7 +182,7 @@ export function hintsFor(z: TableQuestion, step: StepId | undefined): string[] {
   const v = numbers(z), a = nl(v.a), c = nl(v.c), l = lines(z);
   switch (step) {
     case 'waarom': return ['Lees de tekst nog eens. Welke twee getallen horen daar bij elkaar?'];
-    case 'schatting': return [`Vergelijk ${count(z, v.c)} met ${count(z, v.a)}. Is dat meer of minder?`, 'Wordt het bovenste getal groter? Dan wordt het onderste getal ook groter. Wordt het bovenste kleiner? Dan het onderste ook.'];
+    case 'schatting': return [`Vergelijk ${count(z, v.c)} met ${count(z, v.a)}. De tussenstap telt nu nog niet mee.`, `Sla in de tabel de 1 even over. Boven ga je van ${nl(v.a)} naar ${nl(v.c)}. Wordt dat groter, dan wordt het onder ook groter. Wordt het kleiner, dan onder ook.`];
     case 'naar-1': return [`Hoe kom je van ${a} naar 1? Een getal delen door zichzelf geeft altijd 1.`, `Deel boven en onder door ${a}. Onder reken je dus ${l.toOne.sum} uit.`];
     case 'verder': return [`Hoe kom je van 1 naar ${c}?`, `Doe boven en onder keer ${c}. Onder reken je dus ${l.toAsked.sum} uit.`];
     case 'vak': return ['Kijk naar de onderste pijl die bij het lege vak uitkomt. Welke som hoort daarbij?', `Reken ${z.hide === 'tussen' ? l.toOne.sum : l.toAsked.sum} uit op je rekenmachine.`];

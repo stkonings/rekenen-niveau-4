@@ -16,4 +16,5 @@ export const UpIcon = () => <Line d="M12 20V4M5 11l7-7 7 7" />;
 export const DownIcon = () => <Line d="M12 4v16M5 13l7 7 7-7" />;
 export const BookIcon = () => <Line d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" />;
 export const EyeIcon = () => <Line d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />;
+export const LevelIcon = () => <Line d="M5 20v-5M12 20V10M19 20V4" />;
 export const DevicesIcon = () => <Line d="M13 17H3V5h16v3M9 21h4M16 11h5v10h-5z" />;

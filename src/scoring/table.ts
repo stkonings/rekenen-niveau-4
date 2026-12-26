@@ -111,7 +111,7 @@ export function checkArrows(question: TableQuestion, to: '1' | 'c', top: string,
 export function checkMoreOrLess(question: TableQuestion, choice: string): Check {
   const { a, b, c } = numbers(question), more = c.cmp(a) > 0;
   if (choice === (more ? 'meer' : 'minder')) return { faults: [] };
-  return { faults: [{ field: 'schatting', code: 'schatting', kind: 'slip', text: `${count(question, c)} is ${more ? 'meer' : 'minder'} dan ${nl(a)}. Wordt het dan meer of minder dan ${amount(question, b)}?` }] };
+  return { faults: [{ field: 'schatting', code: 'schatting', kind: 'slip', text: `${count(question, c)} is ${more ? 'meer' : 'minder'} dan ${nl(a)}. Hoort daar dan meer of minder dan ${amount(question, b)} bij? Kijk naar het eindantwoord, niet naar de tussenstap.` }] };
 }
 
 /** Level 1: why do these two numbers belong together? */

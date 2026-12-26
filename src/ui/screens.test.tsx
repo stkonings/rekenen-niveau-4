@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { nl, q } from '../core/q';
-import { CONTEXTS, makeQuestion, numbers, type Level } from '../content/tables';
+import { amount, CONTEXTS, count, makeQuestion, numbers, type Level } from '../content/tables';
 import { CONCEPTS } from '../content/concepts';
 import { check, fieldsOf, finish, hint, isChoice, isDone, newDraft, next, solution, stepOf, type Draft } from '../learning/exercise';
-import { progress } from '../learning/progress';
+import type { AppRecord } from '../core/records';
+import { LEVEL_SETTING, progress, type Progress } from '../learning/progress';
 import { Exercise } from './Exercise';
-import { End, Home } from './Home';
+import { End, Home, Levels } from './Home';
 import { Result, sense } from './Result';
 import { Share } from './Share';
 import type { ShareState } from './useSharing';
@@ -79,15 +80,39 @@ test('a step filled in by the app is not called right', () => {
   expect(html).toContain('Met hulp gedaan'); expect(html).toContain('Ingevuld door de app'); expect(html).not.toContain('Goed met hint'); expect(html).toContain('In één keer goed');
 });
 
+test('the estimate is about the final answer, not about the middle step', () => {
+  for (const c of CONTEXTS) for (let seed = 1; seed <= 12; seed++) {
+    const z = makeQuestion({ seed, level: 3, contextId: c.id }), v = numbers(z), about = count(z, v.c), good = solution(z).schatting, d: Draft = { ...newDraft(z, 's', 'id', T), read: true };
+    const page = text(renderToStaticMarkup(<Exercise draft={d} place="" done={0} onChange={nothing} onDone={nothing} onStop={nothing} onExplain={nothing} covered={false} />)).replace(/\s+/g, ' ');
+    expect(page).toContain(`Hoort er bij ${about} meer of minder dan ${amount(z, v.b)}?`.replace(/\s+/g, ' ')); expect(page).toContain('De tussenstap komt hierna');
+    const right = check({ ...d, values: { schatting: good } }, T).feedback!, wrong = { ...d, values: { schatting: good === 'meer' ? 'minder' : 'meer' } }, first = check(wrong, T), second = check({ ...first.draft, values: wrong.values }, T).feedback!;
+    expect(right.text).toContain(`Bij ${about} hoort dus ${good} dan`); expect(right.text.includes('wel kleiner')).toBe(good === 'meer'); expect(v.a.cmp(q(1)) > 0).toBe(true);
+    expect(first.feedback!.text).toContain('Kijk naar het eindantwoord'); expect(second.text).toContain(`bij ${about} ook ${good} dan`);
+  }
+});
+
 test('home screen in each state', () => {
-  const p = progress([]), base = { progress: p, draft: null, done: 0, share: 'uit' as ShareState, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing };
+  const p = progress([]), base = { progress: p, draft: null, done: 0, share: 'uit' as ShareState, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onLevel: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing };
   expect(renderToStaticMarkup(<Home {...base} save="goed" />)).toContain('Nieuw');
   expect(renderToStaticMarkup(<Home {...base} save="mislukt" />)).toContain('Bewaren lukt nu niet');
   expect(renderToStaticMarkup(<Home {...base} save="goed" notes={{ newer: 0, unreadable: 1 }} />)).toContain('Er is niets gewist');
 });
 
+test('she can choose what to practise once she has started, and sees where she is', () => {
+  const at = (level: string): AppRecord[] => [{ id: 'k', schema: 1, deviceId: 'd', at: T, type: 'setting', key: LEVEL_SETTING, value: level }];
+  const home = (p: Progress, draft: Draft | null) => renderToStaticMarkup(<Home progress={p} draft={draft} done={0} share="uit" save="goed" notes={{ newer: 0, unreadable: 0 }} now={new Date(T)} onStart={nothing} onLevel={nothing} onExample={nothing} onExplain={nothing} onRetry={nothing} />);
+  const draft = newDraft(makeQuestion({ seed: 1, level: 1 }), 's', 'id', T);
+  expect(home(progress([]), null)).not.toContain('Makkelijker of moeilijker');
+  expect(home(progress(at('3')), null)).toContain('Makkelijker of moeilijker'); expect(home(progress(at('3')), draft)).toContain('Makkelijker of moeilijker');
+  for (const now of [1, 2, 3, 4] as Level[]) {
+    const html = renderToStaticMarkup(<Levels now={now} onPick={nothing} onBack={nothing} />), options = html.split('<button').slice(2);
+    expect(options).toHaveLength(4); expect(options.map(o => o.includes('Hier ben je nu'))).toEqual([1, 2, 3, 4].map(l => l === now)); expect(html).not.toContain('nog bezig');
+  }
+  expect(text(renderToStaticMarkup(<Levels now={3} open={1} onPick={nothing} onBack={nothing} />))).toContain('Je bent nog bezig met ‘Voorbeeld bekijken’');
+});
+
 test('sharing: each state says what is true, and only a refused access is a warning', () => {
-  const p = progress([]), base = { progress: p, draft: null, done: 0, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing, save: 'goed' as const };
+  const p = progress([]), base = { progress: p, draft: null, done: 0, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onLevel: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing, save: 'goed' as const };
   const page = (state: ShareState) => renderToStaticMarkup(<Share state={state} code={() => 'geheim'} onConnect={async () => null} onSync={nothing} onStop={async () => {}} onBack={nothing} />);
   for (const state of ['uit', 'bezig', 'goed', 'offline', 'storing', 'toegang', 'sleutel'] as ShareState[]) {
     const home = renderToStaticMarkup(<Home {...base} share={state} onShare={nothing} />), refused = state === 'toegang' || state === 'sleutel';
