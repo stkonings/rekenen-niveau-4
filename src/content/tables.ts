@@ -27,7 +27,7 @@ interface Context {
   text: string; ask: string;               // {a} = '6 broodjes', {b} = '€ 4,50' or '1,2 kg', {c} = '10 broodjes'
   a: number[]; c: Range;
   m: Range;                                // value of 1; b is calculated from it, so the middle step ends
-  spare: Range & { label: string }; stories: [Story, Story];   // level 4, with {s} for the number that is not needed; in the second story the number asked comes first
+  spare: Range & { label: string; why: string }; stories: [Story, Story];   // level 4, with {s} for the number that is not needed; in the second story the number asked comes first. why: the reason it is not needed
   endless?: { a: number[]; b: Range };     // b is chosen, so the middle step does not end; the value of 1 stays within m
 }
 
@@ -35,76 +35,76 @@ export const CONTEXTS: Context[] = [
   { id: 'broodjes', rows: ['broodjes', 'prijs in €'], one: 'broodje', many: 'broodjes', unit: 'euro', money: true,
     text: 'Bij de bakker betaal je {b} voor {a}.', ask: 'Hoeveel betaal je voor {c}?',
     a: [4, 5, 6, 8, 10, 12], c: { from: 2, to: 24, step: 1 }, m: { from: 45, to: 95, step: 5, per: 100 },
-    spare: { label: 'minuten lopen', from: 4, to: 25, step: 1 }, stories: [
+    spare: { label: 'minuten lopen', why: 'Hoe ver je moet lopen, verandert niets aan de prijs.', from: 4, to: 25, step: 1 }, stories: [
       { text: 'De bakker is {s} minuten lopen. Je betaalt daar {b} voor {a}.', ask: 'Hoeveel betaal je voor {c}?' },
       { text: 'Voor een lunch wil je {c} kopen. De bakker is {s} minuten lopen. Daar betaal je {b} voor {a}.', ask: 'Hoeveel betaal je voor de lunch?' }] },
   { id: 'museum', rows: ['kaartjes', 'prijs in €'], one: 'kaartje', many: 'kaartjes', unit: 'euro', money: true,
     text: 'Bij een museum betaal je {b} voor {a}.', ask: 'Hoeveel kosten {c}?',
     a: [2, 3, 4, 5, 6], c: { from: 2, to: 14, step: 1 }, m: { from: 650, to: 1450, step: 50, per: 100 },
-    spare: { label: 'zalen', from: 8, to: 30, step: 1 }, stories: [
+    spare: { label: 'zalen', why: 'Hoeveel zalen er zijn, verandert niets aan de prijs van de kaartjes.', from: 8, to: 30, step: 1 }, stories: [
       { text: 'Een museum heeft {s} zalen. Je betaalt {b} voor {a}.', ask: 'Hoeveel kosten {c}?' },
       { text: 'Met een groep ga je naar een museum met {s} zalen. De groep heeft {c} nodig. Voor {a} betaal je {b}.', ask: 'Hoeveel betaalt de groep?' }] },
   { id: 'soep', rows: ['personen', 'kg tomaten'], one: 'persoon', many: 'personen', unit: 'kg',
     text: 'In een recept voor soep staat {b} tomaten voor {a}.', ask: 'Hoeveel kilo tomaten heb je nodig voor {c}?',
     a: [4, 6, 8], c: { from: 5, to: 35, step: 1 }, m: { from: 10, to: 25, step: 5, per: 100 },
-    spare: { label: 'minuten koken', from: 20, to: 60, step: 5 }, stories: [
+    spare: { label: 'minuten koken', why: 'Hoe lang de soep kookt, verandert niets aan hoeveel tomaten erin gaan.', from: 20, to: 60, step: 5 }, stories: [
       { text: 'Een soep moet {s} minuten koken. In het recept staat {b} tomaten voor {a}.', ask: 'Hoeveel kilo tomaten heb je nodig voor {c}?' },
       { text: 'Je kookt soep voor {c}. De soep moet {s} minuten koken. In het recept staat {b} tomaten voor {a}.', ask: 'Hoeveel kilo tomaten heb je nodig?' }] },
   { id: 'verf', rows: ['m²', 'liter verf'], one: 'm²', many: 'm²', unit: 'liter',
     text: 'Voor {a} muur heb je {b} verf nodig.', ask: 'Hoeveel liter verf heb je nodig voor {c} muur?',
     a: [8, 12, 14, 16, 20, 24], c: { from: 10, to: 60, step: 2 }, m: { from: 10, to: 25, step: 5, per: 100 },
-    spare: { label: 'uur drogen', from: 3, to: 12, step: 1 }, stories: [
+    spare: { label: 'uur drogen', why: 'Hoe lang de verf droogt, verandert niets aan hoeveel verf je nodig hebt.', from: 3, to: 12, step: 1 }, stories: [
       { text: 'Voor {a} muur heb je {b} verf nodig. De verf moet {s} uur drogen.', ask: 'Hoeveel liter verf heb je nodig voor {c} muur?' },
       { text: 'Je gaat {c} muur verven. De verf moet {s} uur drogen. Op het blik staat dat je {b} nodig hebt voor {a}.', ask: 'Hoeveel liter verf heb je nodig?' }] },
   { id: 'loon', rows: ['uur', 'loon in €'], one: 'uur', many: 'uur', unit: 'euro', money: true,
     text: 'Voor {a} werk krijg je {b}.', ask: 'Hoeveel krijg je voor {c} werk?',
     a: [3, 4, 5, 6, 8], c: { from: 5, to: 32, step: 1 }, m: { from: 1500, to: 2100, step: 25, per: 100 },
-    spare: { label: 'minuten reizen', from: 10, to: 55, step: 5 }, stories: [
+    spare: { label: 'minuten reizen', why: 'Hoe lang je reist, verandert niets aan je loon.', from: 10, to: 55, step: 5 }, stories: [
       { text: 'Je reist {s} minuten naar je werk. Voor {a} werk krijg je {b}.', ask: 'Hoeveel krijg je voor {c} werk?' },
       { text: 'Deze week werk je {c}. Je reist elke dag {s} minuten. Voor {a} werk krijg je {b}.', ask: 'Hoeveel krijg je deze week?' }] },
   { id: 'benzine', rows: ['liter', 'km'], one: 'liter', many: 'liter', unit: 'km',
     text: 'Een auto rijdt {b} op {a} benzine.', ask: 'Hoeveel kilometer rijdt de auto op {c} benzine?',
     a: [4, 5, 6, 8, 12], c: { from: 9, to: 45, step: 1 }, m: { from: 140, to: 200, step: 5, per: 10 },
-    spare: { label: 'jaar oud', from: 3, to: 15, step: 1 }, stories: [
+    spare: { label: 'jaar oud', why: 'Het is steeds dezelfde auto, dus hoe oud hij is, maakt hier niet uit.', from: 3, to: 15, step: 1 }, stories: [
       { text: 'Een auto is {s} jaar oud. Hij rijdt {b} op {a} benzine.', ask: 'Hoeveel kilometer rijdt de auto op {c} benzine?' },
       { text: 'In de tank van een auto zit {c} benzine. De auto is {s} jaar oud en rijdt {b} op {a}.', ask: 'Hoeveel kilometer kan de auto daarmee rijden?' }] },
   { id: 'stof', rows: ['meter', 'prijs in €'], one: 'meter', many: 'meter', unit: 'euro', money: true,
     text: 'Op de markt kost {a} stof {b}.', ask: 'Hoeveel kost {c} stof?',
     a: [2, 3, 4, 5, 6], c: { from: 2, to: 15, step: 1 }, m: { from: 625, to: 1475, step: 25, per: 100 },
     endless: { a: [3, 6, 7, 9], b: { from: 20, to: 130, step: 5 } },
-    spare: { label: 'cm breed', from: 110, to: 160, step: 10 }, stories: [
+    spare: { label: 'cm breed', why: 'De stof is steeds even breed, dus de breedte maakt hier niet uit.', from: 110, to: 160, step: 10 }, stories: [
       { text: 'Op de markt kost {a} stof {b}. De stof is {s} cm breed.', ask: 'Hoeveel kost {c} stof?' },
       { text: 'Voor gordijnen heb je {c} stof nodig. De stof is {s} cm breed. Op de markt kost {a} stof {b}.', ask: 'Hoeveel kost de stof voor de gordijnen?' }] },
   { id: 'appels', rows: ['kilo', 'prijs in €'], one: 'kilo', many: 'kilo', unit: 'euro', money: true,
     text: 'In de winkel betaal je {b} voor {a} appels.', ask: 'Hoeveel betaal je voor {c} appels?',
     a: [2, 3, 4, 5], c: { from: 2, to: 12, step: 1 }, m: { from: 180, to: 320, step: 5, per: 100 },
     endless: { a: [3, 6, 7], b: { from: 6, to: 22, step: 1 } },
-    spare: { label: 'kisten', from: 6, to: 20, step: 1 }, stories: [
+    spare: { label: 'kisten', why: 'Hoeveel kisten er staan, verandert niets aan de prijs.', from: 6, to: 20, step: 1 }, stories: [
       { text: 'In de winkel staan {s} kisten met appels. Je betaalt {b} voor {a} appels.', ask: 'Hoeveel betaal je voor {c} appels?' },
       { text: 'Voor appeltaarten heb je {c} appels nodig. In de winkel staan {s} kisten met appels. Voor {a} betaal je {b}.', ask: 'Hoeveel betaal je voor de appels die je nodig hebt?' }] },
   { id: 'planten', rows: ['planten', 'prijs in €'], one: 'plant', many: 'planten', unit: 'euro', money: true,
     text: 'Bij het tuincentrum kosten {a} samen {b}.', ask: 'Hoeveel kosten {c}?',
     a: [4, 5, 6, 8], c: { from: 3, to: 20, step: 1 }, m: { from: 225, to: 575, step: 25, per: 100 },
     endless: { a: [6, 7, 9, 12], b: { from: 14, to: 68, step: 2 } },
-    spare: { label: 'cm hoog', from: 20, to: 60, step: 5 }, stories: [
+    spare: { label: 'cm hoog', why: 'De planten zijn allemaal even hoog, dus de hoogte maakt hier niet uit.', from: 20, to: 60, step: 5 }, stories: [
       { text: 'De planten bij het tuincentrum zijn {s} cm hoog. Je betaalt {b} voor {a}.', ask: 'Hoeveel kosten {c}?' },
       { text: 'Voor je tuin heb je {c} nodig. De planten zijn {s} cm hoog. Bij het tuincentrum betaal je {b} voor {a}.', ask: 'Hoeveel betaal je in totaal?' }] },
   { id: 'hond', rows: ['dagen', 'kg brokken'], one: 'dag', many: 'dagen', unit: 'kg',
     text: 'Een hond eet in {a} in totaal {b} brokken.', ask: 'Hoeveel kilo brokken eet de hond in {c}?',
     a: [4, 5, 6, 8], c: { from: 10, to: 31, step: 1 }, m: { from: 15, to: 45, step: 5, per: 100 },
-    spare: { label: 'kg gewicht', from: 8, to: 35, step: 1 }, stories: [
+    spare: { label: 'kg gewicht', why: 'Het is steeds dezelfde hond, dus het gewicht maakt hier niet uit.', from: 8, to: 35, step: 1 }, stories: [
       { text: 'Een hond weegt {s} kg. Hij eet in {a} in totaal {b} brokken.', ask: 'Hoeveel kilo brokken eet de hond in {c}?' },
       { text: 'Je past {c} op een hond van {s} kg. De hond eet in {a} in totaal {b} brokken.', ask: 'Hoeveel kilo brokken heb je nodig?' }] },
   { id: 'printer', rows: ['minuten', 'bladzijden'], one: 'minuut', many: 'minuten', unit: 'bladzijden',
     text: 'Een printer print {b} in {a}.', ask: 'Hoeveel bladzijden print hij in {c}?',
     a: [3, 4, 5, 6, 8], c: { from: 2, to: 25, step: 1 }, m: { from: 12, to: 32, step: 1 },
-    spare: { label: 'jaar oud', from: 2, to: 9, step: 1 }, stories: [
+    spare: { label: 'jaar oud', why: 'Het is steeds dezelfde printer, dus hoe oud hij is, maakt hier niet uit.', from: 2, to: 9, step: 1 }, stories: [
       { text: 'Een printer is {s} jaar oud. Hij print {b} in {a}.', ask: 'Hoeveel bladzijden print hij in {c}?' },
       { text: 'Een printer is {c} achter elkaar bezig. De printer is {s} jaar oud en print {b} in {a}.', ask: 'Hoeveel bladzijden print hij in die tijd?' }] },
   { id: 'schoonmaak', rows: ['liter water', 'ml middel'], one: 'liter', many: 'liter', unit: 'ml',
     text: 'In {a} water doe je {b} schoonmaakmiddel.', ask: 'Hoeveel ml schoonmaakmiddel doe je in {c} water?',
     a: [3, 4, 5, 6], c: { from: 2, to: 15, step: 1 }, m: { from: 6, to: 25, step: 1 },
-    spare: { label: 'ml per fles', from: 400, to: 900, step: 50 }, stories: [
+    spare: { label: 'ml per fles', why: 'Hoeveel er in een fles zit, verandert niets aan hoeveel je in het water doet.', from: 400, to: 900, step: 50 }, stories: [
       { text: 'In een fles schoonmaakmiddel zit {s} ml. In {a} water doe je {b} schoonmaakmiddel.', ask: 'Hoeveel ml schoonmaakmiddel doe je in {c} water?' },
       { text: 'Je vult een emmer met {c} water. In een fles schoonmaakmiddel zit {s} ml. In {a} water doe je {b} schoonmaakmiddel.', ask: 'Hoeveel ml schoonmaakmiddel doe je in de emmer?' }] },
 ];
@@ -116,6 +116,9 @@ export const amount = (question: Pick<TableQuestion, 'unit' | 'money'>, x: Q) =>
 /** Middle step as she writes it: complete when it ends within four decimals, otherwise four decimals and dots. */
 export const showMiddle = (m: Q, money: boolean) => m.fits(4) ? show(m, money && m.fits(2)) : `${nl(m.cut(4), 4)}...`;
 export const answerOf = (question: TableQuestion, x: Q) => question.endless ? x.round(2) : x;
+
+/** Why the extra number in the text of level 4 is not needed. */
+export const spareWhy = (question: Pick<TableQuestion, 'contextId'>) => CONTEXTS.find(c => c.id === question.contextId)?.spare.why ?? '';
 
 /** Answers that the typical mistakes give. They must differ from each other and from the right answer, or the feedback could name the wrong cause. */
 export function mistakes(v: Numbers): Record<string, Q> {

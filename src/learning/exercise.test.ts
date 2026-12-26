@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { q, toFraction } from '../core/q';
 import type { TableQuestion } from '../content/tables';
-import { check, fieldsOf, finish, hint, hintFills, isDone, newDraft, next, resultOf, solution, stepOf, type Draft, type Values } from './exercise';
+import { check, fieldsOf, finish, hint, hintFills, isDone, isReading, newDraft, next, resultOf, solution, stepOf, stepsOf, type Draft, type Values } from './exercise';
 
 const base: TableQuestion = {
   templateId: 'vh-tabel', templateVersion: 1, seed: 0, skillId: 'VH-01', level: 3, contextId: 'broodjes', endless: false, text: 't', ask: 'v',
@@ -36,14 +36,38 @@ describe('one exercise', () => {
     d = check(put(r.draft, { op2t: 'x 10', op2b: 'x 10', x: '64,3' }), T).draft;
     expect(d.responses.at(-1)?.tries[0].code).toBe('te-vroeg-afgerond');
   });
-  test('the second mistake in a step shows the solution next to her own and moves on', () => {
+  test('the second mistake in a step explains it on the spot, and she does it herself', () => {
     let d = check(put(start(), { schatting: 'meer' }), T).draft;
     d = check(put(d, { op1t: ': 6', op1b: ': 6', m: '0,57' }), T).draft;
     const r = check(put(d, { m: '0,58' }), T);
-    expect(r.feedback).toMatchObject({ type: 'voorgedaan' }); expect(r.feedback?.text).toContain('4,50 : 6 = 0,75'); expect(r.feedback?.text).toContain('0,58');
-    expect(r.draft.values.m).toBe('0,75'); expect(stepOf(r.draft)).toBe('verder');
+    expect(r.feedback).toMatchObject({ type: 'voorgedaan' }); expect(r.feedback?.text).toContain('4,50 : 6 = 0,75'); expect(r.feedback?.text).toContain('Vul het nu zelf in.');
+    expect(r.draft.values.m).toBe('0,58'); expect(r.wrong).toEqual(['m']); expect(r.at).toBe('m'); expect(stepOf(r.draft)).toBe('naar-1');
+    const third = check(put(r.draft, { m: '0,59' }), T); expect(third.feedback).toEqual(r.feedback); expect(stepOf(third.draft)).toBe('naar-1');
+    expect(stepOf(check(put(r.draft, { m: '0,75' }), T).draft)).toBe('verder');
     expect(r.draft.responses.find(x => x.stepId === 'naar-1')?.tries.map(t => t.wrong)).toEqual([['m'], ['m']]);
     expect(resultOf(solve(r.draft).responses)).toBe('fout');
+  });
+  test('after an explanation the next hint fills the step in', () => {
+    let d = check(put(start(), { schatting: 'meer' }), T).draft;
+    for (const m of ['0,57', '0,58']) d = check(put(d, { op1t: ': 6', op1b: ': 6', m }), T).draft;
+    expect(hintFills(d)).toBe(true); d = hint(d).draft; expect(d.values.m).toBe('0,75'); expect(stepOf(d)).toBe('naar-1'); expect(resultOf(solve(d).responses)).toBe('fout');
+  });
+  test('no step before the last one moves on after wrong answers, however many', () => {
+    const wrong: Values = { waarom: 'optellen', schatting: 'minder', vak: '', op1t: ': 5', op1b: ': 5', m: '0,57', op2t: 'x 9', op2b: 'x 9', x: '7,40', rijen: 'onder-overbodig', a: '10', b: '4,50', c: '6' } as Values;
+    for (const level of [1, 2, 3, 4] as const) {
+      let d = start({ ...(level === 4 ? four : {}), level, hide: 'eind' });
+      while (d.step < stepsOf(d.question).length - 1) {
+        const step = stepOf(d)!, f = fieldsOf(d.question, step);
+        if (!f.length) { d = next(d); continue; }
+        for (let i = 1; i <= 4; i++) {
+          const r = check(put(d, Object.fromEntries(f.map(k => [k, wrong[k]]))), T); d = r.draft;
+          expect([step, i, stepOf(d), r.feedback?.type]).toEqual([step, i, step, i === 1 ? 'fout' : 'voorgedaan']);
+        }
+        d = check(put(d, Object.fromEntries(f.map(k => [k, solution(d.question)[k]]))), T).draft;
+        expect(stepOf(d)).not.toBe(step);
+      }
+      if (level > 1) expect(resultOf(solve(d).responses)).toBe('fout');
+    }
   });
   test('a wrong approach counts as wrong, even after correcting', () => {
     let d = check(put(start(), { schatting: 'meer' }), T).draft;
@@ -60,6 +84,13 @@ describe('one exercise', () => {
     d = check(put(d, { m: '0,75' }), T).draft;
     expect(resultOf(solve(d).responses)).toBe('deels');
   });
+  test('rounding too much never uses up a try and never makes the exercise wrong', () => {
+    let d = check(put(start({ a: toFraction(q(7)), b: toFraction(q(20)), c: toFraction(q(15)), endless: true }), { schatting: 'meer' }), T).draft;
+    for (const m of ['2,9', '3', '2,9']) { const r = check(put(d, { op1t: ': 7', op1b: ': 7', m }), T); d = r.draft; expect(r.feedback?.type).toBe('fout'); }
+    d = check(put(d, { m: '2,8571' }), T).draft; expect(stepOf(d)).toBe('verder');
+    for (const x of ['42,90', '42,9', '43']) d = check(put(d, { op2t: 'x 15', op2b: 'x 15', x }), T).draft;
+    expect(stepOf(d)).toBe('verder'); expect(resultOf(solve(d).responses)).toBe('deels');
+  });
   test('hints: the first is free, the second is not, the last fills in the step', () => {
     let d = check(put(start(), { schatting: 'meer' }), T).draft;
     d = hint(d).draft; expect(resultOf(solve(d).responses)).toBe('goed');
@@ -70,7 +101,7 @@ describe('one exercise', () => {
     let d = check(put(start({ a: toFraction(q(3)), b: toFraction(q(4)), c: toFraction(q(5)), endless: true }), { schatting: 'meer' }), T).draft;
     d = check(put(d, { op1t: ': 3', op1b: ': 3', m: '1,33' }), T).draft;
     expect(stepOf(d)).toBe('verder');
-    expect(check(put(d, { op2t: 'x 5', op2b: 'x 5', x: '6,65' }), T).feedback?.text).toContain('afronden van de tussenstap');
+    expect(check(put(d, { op2t: 'x 5', op2b: 'x 5', x: '6,65' }), T).feedback?.text).toContain('minstens vier cijfers achter de komma');
     expect(resultOf(solve(d).responses)).toBe('goed');
   });
   describe('from text to table', () => {
@@ -86,7 +117,14 @@ describe('one exercise', () => {
       const d = check(put(start(four), { rijen: 'onder-overbodig' }), T); expect(d.feedback?.type).toBe('fout'); expect(resultOf(solve(d.draft).responses)).toBe('deels');
       const e = check(put(to('opzetten'), { a: '10', b: '4,50', c: '6' }), T); expect(e.wrong).toEqual(['a', 'c']); expect(resultOf(solve(e.draft).responses)).toBe('fout');
     });
-    test('a second mistake shows the solution and finishes', () => {
+    test('two wrong choices of rows explain what is asked, what is known and what is not needed', () => {
+      let d = check(put(start(four), { rijen: 'onder-overbodig' }), T).draft; const r = check(put(d, { rijen: 'boven-overbodig' }), T); d = r.draft;
+      expect(stepOf(d)).toBe('rijen');
+      expect(r.feedback?.points).toEqual([['Je zoekt', '‘prijs in €’ voor 10 broodjes.'], ['Je weet', '6 broodjes en € 4,50 horen bij elkaar.'], ['Niet nodig', '12 minuten lopen. Hoe ver je moet lopen, verandert niets aan de prijs.']]);
+      const again = hint(d); expect(again.feedback).toEqual(r.feedback); expect(again.draft).toBe(d);
+      d = check(put(d, { rijen: 'goed' }), T).draft; expect(stepOf(d)).toBe('opzetten'); expect(resultOf(solve(d).responses)).toBe('fout');
+    });
+    test('a second mistake at the last step shows the solution and finishes', () => {
       let d = check(put(to('opschrijven'), { werk: '4,50 x 10 = 45' }), T).draft; expect(isDone(d)).toBe(false);
       const r = check(put(d, { werk: '4,50 x 10 = 45' }), T); d = r.draft;
       expect(isDone(d)).toBe(true); expect(r.feedback).toMatchObject({ type: 'voorgedaan' }); expect(r.feedback?.text).toContain('4,50 : 6 = 0,75'); expect(resultOf(d.responses)).toBe('fout');
@@ -102,6 +140,11 @@ describe('one exercise', () => {
       expect(d.values.werk).toBe('6 broodjes = 4,50 euro\n1 broodje = 4,50 : 6 = 0,75 euro\n10 broodjes = 0,75 x 10 = 7,50 euro\nAntwoord: 7,50 euro'); expect(resultOf(solve(d).responses)).toBe('deels');
     });
     test('the choice of rows has one hint, which never fills anything in', () => { let d = start(four); for (const _ of [1, 2, 3]) d = hint(d).draft; expect(d.values.rijen).toBeUndefined(); expect(hintFills(d)).toBe(false); expect(resultOf(solve(d).responses)).toBe('goed'); });
+  });
+  test('the text comes first, but an exercise that was already under way just goes on', () => {
+    const d = start(); expect(isReading(d)).toBe(true); expect(isReading({ ...d, read: true })).toBe(false);
+    expect(isReading(check(put(d, { schatting: 'minder' }), T).draft)).toBe(false); expect(isReading(check(put(d, { schatting: 'meer' }), T).draft)).toBe(false);
+    expect(finish(solve({ ...d, read: true }), 'a', T)).not.toHaveProperty('read');
   });
   test('the finished record is a complete copy', () => {
     const r = finish(solve(start()), 'apparaat', T);

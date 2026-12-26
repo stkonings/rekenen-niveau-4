@@ -2,15 +2,15 @@ import { Q, nl, fromFraction } from '../core/q';
 import { readCell } from '../core/number';
 import { answerOf, count, numbers, show, type TableQuestion } from '../content/tables';
 import { parseWorking, toks, type Node, type Seg, type Tok } from './parse';
-import { roundingText, withComma, type Check, type Kind } from './table';
+import { centTip, MIDDLE_DECIMALS, roundingText, withComma, type Check, type Kind } from './table';
 
 /** Level 4: a whole calculation typed in an empty box, one step per line. Any correct route counts, not only the one through 1.
  *  A mistake is named only if the calculation matches it. What the app does not recognise is never called wrong. */
 
 type Calc = Extract<Seg, { kind: 'calc' }>;
 /** A number that may be used in a later line. `exact` is what it stands for when she typed it rounded. */
-interface Known { typed: Q; exact: Q; from: string; loose?: Tok }                 // from: which of a, b and c were used to get it; loose: a number in it has no origin
-interface Step extends Known { calc: Calc; ok: boolean }                          // ok: the result fits the sum
+interface Known { typed: Q; exact: Q; from: string; loose?: Tok; rough?: boolean }   // from: which of a, b and c were used to get it; loose: a number in it has no origin; rough: worked out with a number of hers that has too few decimals
+interface Step extends Known { calc: Calc; own: Q; ok: boolean }                  // own: the sum with the numbers as she wrote them; ok: the result fits the sum
 
 const same = (x: Q, y: Q) => x.eq(y);
 /** The same number written with fewer decimals, rounded or cut off. At least two decimals, or too much is lost. */
@@ -24,11 +24,11 @@ function value(n: Node, of: (t: Tok) => Q): Q {
 }
 
 /** Reads each sum with the full value of her earlier results, so that a rounded number on paper is not a mistake. */
-function trace(calcs: Calc[], given: Known[], x: Q): Step[] | null {
+function trace(calcs: Calc[], given: Known[], m: Q, x: Q): Step[] | null {
   const known = [...given], steps: Step[] = [];
   for (const calc of calcs) {
     const all = toks(calc.expr), options = all.map(t => { const hits = known.filter(k => same(k.typed, t.v) || fits(t, k.exact)), sure = hits.filter(k => !k.loose); return sure.length ? sure : hits; });
-    const full = (from: (Known | undefined)[]) => value(calc.expr, t => from[all.indexOf(t)]?.exact ?? t.v);
+    const full = (from: (Known | undefined)[]) => value(calc.expr, t => from[all.indexOf(t)]?.exact ?? (shortened(t, m) ? m : t.v));      // in '20 : 7 x 15 = 2,8571 x 15 = 42,86' the middle step is not a result of its own
     let typed: Q, exact: Q, from: (Known | undefined)[] = options.map(o => o[0]);
     try {
       typed = value(calc.expr, t => t.v); exact = full(from);
@@ -38,7 +38,8 @@ function trace(calcs: Calc[], given: Known[], x: Q): Step[] | null {
     } catch { return null; }                                                       // divided by zero
     // A whole number to divide or multiply by needs no origin: 7,20 : 3 = 2,40 and 2,40 x 5 = 12.
     const loose = all.find((t, i) => (from[i] ? from[i]!.loose : !(t.factor && t.v.isInt())));
-    const step: Step = { calc, typed: calc.stated.v, exact, from: ['a', 'b', 'c'].filter(x => from.some(k => k?.from.includes(x))).join(''), ok: fits(calc.stated, typed) || fits(calc.stated, exact), ...(loose ? { loose } : {}) };
+    const rough = all.some((t, i) => from[i] && (from[i]!.rough || (!same(t.v, from[i]!.exact) && t.dec < MIDDLE_DECIMALS)));
+    const step: Step = { calc, typed: calc.stated.v, own: typed, exact, from: ['a', 'b', 'c'].filter(x => from.some(k => k?.from.includes(x))).join(''), ok: fits(calc.stated, typed) || fits(calc.stated, exact), ...(loose ? { loose } : {}), ...(rough ? { rough } : {}) };
     steps.push(step); known.push(step);
   }
   return steps;
@@ -75,34 +76,37 @@ export function checkWorking(question: TableQuestion, raw: string, field = 'werk
     if (unfinished) return noResult();
     return note('niet-gelezen') ? unknown() : fault('geen-som', 'vorm', `Schrijf ook je sommen op, zoals ${example}. Op het examen krijg je ook punten voor je stappen.`);
   }
-  const steps = trace(calcs, [{ typed: a, exact: a, from: 'a' }, { typed: b, exact: b, from: 'b' }, { typed: c, exact: c, from: 'c' }], x);
+  const steps = trace(calcs, [{ typed: a, exact: a, from: 'a' }, { typed: b, exact: b, from: 'b' }, { typed: c, exact: c, from: 'c' }], m, x);
   if (!steps) return unknown();
 
   const reached = steps.filter(s => same(s.exact, x) && s.from.includes('b') && !s.loose), wrong = steps.find((s, i) => !s.ok && !steps.slice(i + 1).some(t => t.ok && same(t.exact, s.exact)));      // a later line may correct it
   const slip = (s: Step) => {
     const early = [0, 1, 2, 3].some(d => [s.exact.round(d), s.exact.cut(d)].some(y => same(y, s.typed)));
     if (!early) return fault('rekenfout', 'slip', 'De uitkomst van deze som klopt niet. Tik de som nog eens in op je rekenmachine.', s.calc.line);
-    return same(s.exact, x) ? fault('antwoord-afronden', 'slip', roundingText(question, s.typed, x), s.calc.line)
-      : fault('te-vroeg-afgerond', 'slip', 'Deze uitkomst is te vroeg afgerond. Neem alle cijfers van je rekenmachine over, of vier cijfers achter de komma en puntjes.', s.calc.line);
+    return same(s.exact, x) ? fault('antwoord-afronden', 'komma', roundingText(question, s.typed, x), s.calc.line)
+      : fault('te-vroeg-afgerond', 'komma', 'Deze uitkomst is te vroeg afgerond. Neem alle cijfers van je rekenmachine over. Is het een lang getal? Dan zijn vier cijfers achter de komma genoeg.', s.calc.line);
   };
 
   if (unfinished && (!reached.length || wrong)) return noResult();
   if (note('niet-gelezen') && (!reached.length || wrong)) return unknown();         // the line that cannot be read may hold what seems to be missing
   if (reached.length) {                                                            // the route is right; only slips are left
     if (wrong) return slip(wrong);
-    if (!reached.some(s => fits(s.calc.stated, x))) return fault('te-vroeg-afgerond', 'slip', 'Door het afronden van een tussenstap klopt je antwoord niet precies. Reken door met het lange getal in je rekenmachine.', reached[0].calc.line);
+    // Worked out with the numbers as she wrote them. That is right with enough decimals, and also if the rounded answer comes out the same.
+    const follows = reached.filter(s => fits(s.calc.stated, s.own) && (!s.rough || same(s.own.round(2), right))), followed = (y: Q) => follows.some(s => same(s.own.round(2), y));
+    if (!follows.length && !reached.some(s => fits(s.calc.stated, x))) return fault('te-vroeg-afgerond', 'komma', 'Door het afronden van een tussenstap klopt je antwoord niet precies. Neem bij een lang getal minstens vier cijfers achter de komma.', reached[0].calc.line);
     const final = steps[steps.length - 1], done = reached[reached.length - 1].calc, said = done.stated;
     // Without the word "Antwoord" a last line such as "10 broodjes kosten 7,50" is her answer too.
     const pair = p.segs.filter((s): s is Extract<Seg, { kind: 'pair' }> => s.kind === 'pair' && s.line >= done.line && same(s.left.v, c) && ![a, b, c, m, spare].some(y => y && same(y, s.right.v))).pop();
     const answer = last?.kind === 'ok' ? { v: last.value, dec: last.dec, text: end!.raw, line: end!.line } : pair && { v: pair.right.v, dec: pair.right.dec, text: nl(pair.right.v, pair.right.dec), line: pair.line };
-    if (answer && !same(answer.v, right)) {
-      const near = question.endless && shortened(answer as unknown as Tok, x);
-      return fault('antwoord-anders', 'slip', near ? answer.dec === 2 ? roundingText(question, answer.v, x) : 'Rond je antwoord af op hele centen.' : `Je antwoord is ${answer.text}, maar uit je berekening komt een ander getal.`, answer.line);
+    if (answer && !same(answer.v, right) && !followed(answer.v)) {
+      const near = (question.endless && shortened(answer as unknown as Tok, x)) || follows.some(s => fits(answer as unknown as Tok, s.own));
+      return fault('antwoord-anders', near ? 'komma' : 'slip', near ? question.endless ? roundingText(question, answer.v, x) : 'Rond je antwoord nog af.' : `Je antwoord is ${answer.text}, maar uit je berekening komt een ander getal.`, answer.line);
     }
     if (!answer && !reached.includes(final) && ![a, b, c, m, x].some(y => same(y, final.exact))) return fault('welk-antwoord', 'vorm', 'Welke uitkomst is het antwoord op de vraag? Typ het op de laatste regel, achter ‘Antwoord:’.');
-    if (!answer && question.endless && said.dec === 2 && !said.cut && !same(said.v, right)) return fault('antwoord-afronden', 'slip', roundingText(question, said.v, x), done.line);
+    if (!answer && question.endless && said.dec === 2 && !said.cut && !same(said.v, right) && !followed(said.v)) return fault('antwoord-afronden', 'komma', roundingText(question, said.v, x), done.line);
     const tip = steps.some(s => !s.ok) ? 'Je hebt een som verbeterd. Haal de oude regel weg, dan is je berekening duidelijk.' : note('breiwerk') ? 'Je stappen kloppen. Zet elke stap op een eigen regel, dan klopt ook het =-teken.'
-      : question.endless && !raw.includes(nl(right, 2)) && !reached.some(s => same(s.calc.stated.v, right)) ? 'Je berekening klopt. Rond het antwoord aan het einde nog af op hele centen.' : '';
+      : question.endless && !raw.includes(nl(right, 2)) && !reached.some(s => same(s.calc.stated.v, right)) ? (answer ? !same(answer.v, right) : said.dec === 2 && !said.cut) ? centTip(question, x) : 'Je berekening klopt. Rond het antwoord aan het einde nog af op hele centen.'
+      : !question.endless && !answer && !reached.some(s => same(s.calc.stated.v, right)) ? 'Je berekening klopt. Rond het antwoord aan het einde nog af.' : '';
     return { faults: [], ...(tip ? { tip } : {}) };
   }
 

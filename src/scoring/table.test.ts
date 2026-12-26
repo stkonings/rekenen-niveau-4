@@ -21,8 +21,8 @@ describe('table cells, error catalogue of design document 02', () => {
     ['75', 'komma-verschoven'], ['8', 'te-vroeg-afgerond'], ['7.50', 'punt'], ['7,40', 'rekenfout'], ['', 'leeg']])('answer %s: %s', (raw, want) => expect(code(checkAnswer(rolls, raw))).toBe(want));
   test.each([['1,3333...', 'goed'], ['1,3333', 'goed'], ['1,33', 'goed'], ['1,3', 'te-vroeg-afgerond'], ['1', 'te-vroeg-afgerond'], ['0,75', 'omgedraaid']])('endless middle step %s: %s', (raw, want) => expect(code(checkMiddle(apples, raw))).toBe(want));
   test('a short middle step gets a tip, dots do not', () => {
-    expect(checkMiddle(apples, '1,33').tip).toContain('puntjes');
-    expect(checkMiddle(apples, '1,3333…').tip).toBeUndefined();
+    expect(checkMiddle(apples, '1,33').tip).toContain('minstens vier cijfers');
+    expect(checkMiddle(apples, '1,3333…').tip).toBeUndefined(); expect(checkMiddle(apples, '1,3333').tip).toBeUndefined();
   });
   test.each([['6,67', 'goed'], ['6,65', 'te-vroeg-afgerond'], ['6,66', 'antwoord-afronden'], ['6,7', 'antwoord-afronden'], ['1,33', 'gestopt-bij-1']])('endless answer %s: %s', (raw, want) => expect(code(checkAnswer(apples, raw))).toBe(want));
   // 7 metres for 45 euro, so 10 metres cost 64,2857...

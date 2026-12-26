@@ -3,7 +3,7 @@ import { nl } from '../core/q';
 import { tidyOperation } from '../core/number';
 import { amount, count, lines, numbers, type TableQuestion } from '../content/tables';
 import { rowOptions, whyOptions } from '../scoring/table';
-import { check, fieldsOf, hint, hintFills, hintsFor, isChoice, isDone, isOptional, next, solution, stepOf, stepsOf, type Draft, type Feedback, type Field, type StepId } from '../learning/exercise';
+import { check, fieldsOf, hint, hintFills, hintsFor, isChoice, isDone, isOptional, isReading, next, responseOf, solution, stepOf, stepsOf, type Draft, type Feedback, type Field, type StepId } from '../learning/exercise';
 import { random } from '../core/random';
 import { BackIcon, BadIcon, BulbIcon, CloseIcon, DigitsIcon, DownIcon, HintIcon, LettersIcon, OkIcon, UpIcon } from './icons';
 import { Keys } from './Keys';
@@ -22,7 +22,7 @@ const input = {
 };
 
 export function stepTitle(z: TableQuestion, step: StepId): [title: string, help: string] {
-  const v = numbers(z);
+  const v = numbers(z), long = z.endless ? ' Neem bij een lang getal minstens vier cijfers achter de komma.' : '';
   switch (step) {
     case 'waarom': return ['Kijk naar de tabel', 'De getallen uit de tekst staan er al in.'];
     case 'kijk-naar-1': return ['Eerst naar 1', `Je deelt boven en onder door ${nl(v.a)}. Dan weet je wat bij 1 ${z.one} hoort.`];
@@ -30,12 +30,12 @@ export function stepTitle(z: TableQuestion, step: StepId): [title: string, help:
     case 'vak': return ['Vul het lege vak in', z.hide === 'tussen' ? `Wat hoort bij 1 ${z.one}? Kijk naar de pijl.` : 'Reken verder vanaf de 1. Kijk naar de pijl.'];
     case 'gat': return ['Maak de regel af', 'Elke stap in de tabel krijgt een eigen regel. Welk getal mist er?'];
     case 'schatting': return ['Wordt het meer of minder?', z.ask];
-    case 'naar-1': return [`Reken terug naar 1 ${z.one}`, z.endless ? 'Wat je boven doet, doe je onder ook. Krijg je een lang getal? Typ vier cijfers achter de komma en dan puntjes.' : 'Wat je boven doet, doe je onder ook.'];
-    case 'verder': return [`Reken door naar ${count(z, v.c)}`, z.endless ? 'Begin bij de 1. Reken door met het lange getal in je rekenmachine. Rond alleen het antwoord af.' : 'Begin bij de 1. Doe boven en onder weer hetzelfde.'];
-    case 'regels': return ['Schrijf je berekening op', 'Typ achter elk =-teken de som en de uitkomst.'];
+    case 'naar-1': return [`Reken terug naar 1 ${z.one}`, z.endless ? 'Wat je boven doet, doe je onder ook. Krijg je een lang getal? Typ dan minstens vier cijfers achter de komma.' : 'Wat je boven doet, doe je onder ook.'];
+    case 'verder': return [`Reken door naar ${count(z, v.c)}`, z.endless ? 'Begin bij de 1. Reken met minstens vier cijfers achter de komma. Rond alleen het antwoord af, op hele centen.' : 'Begin bij de 1. Doe boven en onder weer hetzelfde.'];
+    case 'regels': return ['Schrijf je berekening op', `Typ achter elk =-teken de som en de uitkomst.${long}`];
     case 'rijen': return ['Wat zet je in de tabel?', 'Kies de twee soorten getallen die je nodig hebt. Er staat ook een getal in de tekst dat je niet nodig hebt.'];
     case 'opzetten': return ['Zet de getallen in de tabel', 'Tik op de getallen in de tekst. Zet links onder elkaar wat bij elkaar hoort. Rechtsboven komt het getal waar de vraag over gaat.'];
-    case 'opschrijven': return ['Schrijf je berekening op', 'Zet elke stap op een eigen regel, met de som en de uitkomst. Woorden mogen, maar hoeven niet.'];
+    case 'opschrijven': return ['Schrijf je berekening op', `Zet elke stap op een eigen regel, met de som en de uitkomst. Woorden mogen, maar hoeven niet.${long}`];
   }
 }
 
@@ -77,7 +77,7 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
   const last = useRef<Input | null>(null), pressed = useRef(Date.now());
   /** A second tap at once, or a key held down, is not a second try. */
   const again = () => { const soon = Date.now() - pressed.current < 400; pressed.current = Date.now(); return soon && !typed; };
-  const choice = isChoice(step), watching = !fields.length, typing = !choice && !watching;
+  const reading = isReading(draft), choice = isChoice(step), watching = !fields.length, typing = !reading && !choice && !watching;
   const keysShown = typing && input.own && !input.typing && (step !== 'opzetten' || input.pinned);   // there she taps the numbers in the text
 
   const focus = (f: Field | undefined, select = false, whole = true) => {
@@ -94,9 +94,10 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
     setPeek(false);
     if (typing) focus(fields.find(f => !draft.values[f] && !isOptional(z, f)) ?? fields[0], false, false);
     else document.querySelector<HTMLElement>('.head h1')?.focus({ preventScroll: true });       // otherwise the keyboard starts at the top of the page again
-  }, [draft.id, step]);
+  }, [draft.id, step, reading]);
   useEffect(() => { if (!covered && typing) focus(last.current?.dataset.k as Field | undefined); }, [covered]);
-  useEffect(() => { if (feedback) document.querySelector('.see')?.scrollIntoView({ block: 'nearest' }); }, [feedback]);
+  // A message makes the space above it smaller. The table stays in view if it fits, and the cell she is in always does.
+  useEffect(() => { if (feedback) for (const el of [document.querySelector('.see'), typing ? last.current : null]) el?.scrollIntoView({ block: 'nearest' }); }, [feedback]);
 
   const set = (f: Field, value: string) => { onChange({ ...draft, values: { ...draft.values, [f]: value } }); if (wrong.includes(f)) setWrong(wrong.filter(w => w !== f)); };
   const change = (f: Field, raw: string) => { setTyped(true); set(f, f.startsWith('op') ? tidyOperation(raw, draft.values[f] ?? '') : f.startsWith('regel') || f === 'werk' ? raw : raw.replace(/[^\d.,…]/g, '')); };
@@ -110,6 +111,7 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
     onChange(r.draft);
     if (r.at) focus(r.at, true);
   };
+  const begin = () => { if (!again()) onChange({ ...draft, read: true }); };
   const forward = () => { if (again()) return; setFeedback(null); const d = next(draft); if (isDone(d)) onDone(d, null); else onChange(d); };
   const askHint = () => { if (again()) return; const r = hint(draft); setFeedback(r.feedback); setWrong([]); setTyped(false); onChange(r.draft); focus(last.current?.dataset.k as Field | undefined); };
   const nextField = () => {
@@ -197,15 +199,25 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
       ...(['regel1', 'regel2'] as const).map((f, i) => <li key={f} className="own"><label htmlFor={`f-${f}`}><Text>{`${i ? l.toAsked.left : l.toOne.left} =`}</Text></label>{field(f, `${i ? l.toAsked.left : l.toOne.left} is`)}</li>)],
   }[step as string];
   const options = step === 'waarom' ? random(z.seed).shuffle(whyOptions(z)) : step === 'rijen' ? random(z.seed).shuffle(rowOptions(z)) : step === 'schatting' ? ['meer', 'minder'].map(id => ({ id, text: `${id === 'meer' ? 'Meer' : 'Minder'} dan ${amount(z, numbers(z).b)}` })) : [];
-  const told = (s: string) => (step === 'opzetten' ? tappable(s) : <Text>{s}</Text>), story = <><p>{told(z.text)}</p><p className="ask">{told(z.ask)}</p></>;
+  const told = (s: string) => (step === 'opzetten' && !reading ? tappable(s) : <Text>{s}</Text>), story = <><p>{told(z.text)}</p><p className="ask">{told(z.ask)}</p></>;
   const Icon = { goed: OkIcon, fout: BadIcon, hint: HintIcon, voorgedaan: HintIcon }[feedback?.type ?? 'hint'];
 
   // Where she reads the text for the first time or needs its numbers, it stays open. After that it folds away on a small screen, one tap from the table.
   const folded = draft.step > 0 && !choice && step !== 'opzetten';
   const turn = step === 'opzetten' && (['a', 'b', 'c'] as const).every(f => draft.values[f]) && !wrong.length ? null : { a: [z.rows[0], 'linksboven'], b: [z.rows[1], 'linksonder'], c: [z.rows[0], 'rechtsboven'] }[current as 'a'];
 
+  if (reading) return (
+    <div className="ex reading" style={inTint(z.contextId)}>
+      <header className="bar"><button className="link" onClick={onStop}><BackIcon />Stop</button><span className="where"><Route small done={done} />{place}</span><button className="link" onClick={onExplain}>Uitleg</button></header>
+      <div className="body">
+        <section className="read" aria-label="Situatie"><Picture id={z.contextId} /><div className="story">{story}</div></section>
+        <main className="work"><div className="head"><h1 tabIndex={-1}>Lees eerst de tekst</h1></div><p className="help">Wat weet je al? En wat wil je weten?</p></main>
+      </div>
+      <section className="dock nokeys" aria-label="Invoer"><div className="acts"><button className="btn" onClick={begin}>Ik heb het gelezen</button></div></section>
+    </div>
+  );
   return (
-    <div className={`ex ${folded ? 'folded' : ''} ${feedback?.type === 'goed' ? 'right' : ''}`} style={inTint(z.contextId)}>
+    <div className={`ex ${folded ? 'folded' : ''} ${feedback?.type === 'goed' ? 'right' : feedback?.type === 'voorgedaan' ? 'explained' : ''}`} style={inTint(z.contextId)}>
       <header className="bar"><button className="link" onClick={onStop}><BackIcon />Stop</button><span className="where"><Route small done={done} />{place}</span><button className="link" onClick={onExplain}>Uitleg</button></header>
       {folded && <button className="peek" aria-expanded={peek} aria-controls="verhaal" onMouseDown={e => e.preventDefault()} onClick={() => setPeek(!peek)}>{peek ? <><CloseIcon />Sluiten</> : <><Picture id={z.contextId} />Tekst</>}</button>}
       <div className="body">
@@ -228,13 +240,13 @@ export function Exercise({ draft, place, done = 0, onChange, onDone, onStop, onE
           </div>
           {choice && <div className="choices see" role="group" aria-label={title}>
             {step === 'waarom' && <p className="ask"><Text>{`Waarom staat ${slots.b.text} onder ${slots.a.text}?`}</Text></p>}
-            {options.map(o => <button key={o.id} className={`btn quiet option ${wrong.length && draft.values[step] === o.id ? 'tried' : ''}`} onClick={() => judge({ ...draft, values: { ...draft.values, [step]: o.id } })}>{o.id === 'meer' ? <UpIcon /> : o.id === 'minder' ? <DownIcon /> : null}<Text>{o.text}</Text></button>)}
+            {options.map(o => <button key={o.id} className={`btn quiet option ${responseOf(draft, step)?.tries.some(t => !t.right && t.raw[step] === o.id) ? 'tried' : ''}`} onClick={() => judge({ ...draft, values: { ...draft.values, [step]: o.id } })}>{o.id === 'meer' ? <UpIcon /> : o.id === 'minder' ? <DownIcon /> : null}<Text>{o.text}</Text></button>)}
           </div>}
         </main>
       </div>
       <section className={`dock ${keysShown ? '' : 'nokeys'}`} aria-label="Invoer">
         <div className={`fb ${feedback ? { goed: 'ok', fout: 'bad', hint: 'hint', voorgedaan: 'hint' }[feedback.type] : ''} ${typed && feedback?.type === 'goed' ? 'old' : ''}`} id="melding" role="status" hidden={!feedback}>
-          {feedback && <><Icon /><div><b>{feedback.title}</b><Text>{feedback.text}</Text></div></>}
+          {feedback && <><Icon /><div><b>{feedback.title}</b>{feedback.points && <ul>{feedback.points.map(([about, text]) => <li key={about}><strong>{about}:</strong> <Text>{text}</Text></li>)}</ul>}<Text>{feedback.text}</Text></div></>}
         </div>
         {typing && <p className="tip">{step === 'opschrijven' ? 'Enter: nieuwe regel.' : 'Enter: volgend vak, en na het laatste vak controleren.'}</p>}
         {keysShown && <Keys mode={step === 'regels' || step === 'opschrijven' ? 'regel' : 'tabel'} isArrow={current.startsWith('op')} onKey={press} />}

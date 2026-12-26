@@ -120,6 +120,14 @@ button { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-colo
 .work h1 { font-size: min(1.375rem, 10vw); }
 .work .help { color: var(--ink-soft); font-size: .9688rem; line-height: 1.4; margin-top: 3px; }
 
+/* First only the text, large, with its picture. */
+.reading .read { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 10px 24px 26px; }
+.reading .read .pic { float: none; width: auto; height: clamp(84px, 24dvh, 230px); margin: 0 auto; padding: 0; order: 0; flex: none; }
+.reading .story { max-width: 34rem; margin-inline: auto; }
+.reading .read p { font-size: 1.375rem; line-height: 1.5; }
+.reading .read .ask { margin-top: 14px; }
+.reading .work { flex: none; }
+
 /* The numbers in the text are loose cards. A number that is in the table lies flat. */
 .num {
   position: relative; min-width: 44px; min-height: 44px; margin: 1px; padding: 0 9px; border: 2px solid var(--main); border-radius: 10px;
@@ -149,6 +157,7 @@ button { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-colo
   [aria-expanded="true"].peek { background: var(--paper); }
   /* Praise makes room as soon as she goes on. The keys stay where they are. */
   .fb.old { display: none; }
+  .explained .help { display: none; }          /* the explanation takes its place */
 }
 
 /* ---------- the table ---------- */
@@ -279,6 +288,7 @@ button { touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-colo
 .fb svg { width: 24px; height: 24px; }
 .fb b { font-weight: 700; }
 .fb b::after { content: ". "; }
+.fb div { min-width: 0; overflow-wrap: anywhere; } .fb li { margin-top: 2px; } .fb li:last-child { margin-bottom: 4px; }
 .fb.bad { background: var(--bad-tint); } .fb.bad svg, .fb.bad b { color: var(--bad); }
 .fb.ok { background: var(--ok-tint); } .fb.ok svg, .fb.ok b { color: var(--ok); }
 .fb.hint { background: var(--paper); } .fb.hint svg, .fb.hint b { color: var(--main); }
@@ -408,6 +418,11 @@ dialog .go { position: sticky; bottom: 0; margin: 14px -20px 0; padding: 10px 20
   .rest { grid-area: rest; padding: 24px 28px 0; }
 
   .ex { grid-template: "bar bar" auto "read work" minmax(0, 1fr) "read dock" auto / clamp(300px, 28vw, 420px) minmax(0, 1fr); }
+  .ex.reading { grid-template: "bar" auto "read" minmax(0, 1fr) "work" auto "dock" auto / minmax(0, 1fr); }
+  .reading .read p { font-size: 1.75rem; }
+  .reading .story { max-width: 46rem; }
+  .reading .work { padding-block: 24px 0; border-radius: 28px 28px 0 0; }
+  .reading .dock { background: var(--paper); box-shadow: none; }
   .body { display: contents; }
   .bar { padding-inline: 12px; min-height: 3.25rem; }
   .bar .where { font-size: 1rem; }
@@ -502,8 +517,8 @@ dialog .go { position: sticky; bottom: 0; margin: 14px -20px 0; padding: 10px 20
 
 /* ---------- mouse only: on touch the colour would stay after a tap ---------- */
 @media (hover: hover) {
-  .btn:hover { background: var(--main-dark); border-color: var(--main-dark); }
-  .btn.quiet:hover { background: var(--main-tint); border-color: var(--main); }
+  .btn:not(.tried):hover { background: var(--main-dark); border-color: var(--main-dark); }
+  .btn.quiet:not(.tried):hover { background: var(--main-tint); border-color: var(--main); }
   .link:hover { background: rgb(255 255 255 / .6); }
   .today .link:hover, .rest .link:hover { background: var(--main-tint); }
   .num:hover { background: var(--main-tint); }

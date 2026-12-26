@@ -14,7 +14,7 @@ export const CONCEPTS: Concept[] = [
     tryIt: { ask: '5 liter verf kost € 62,50. Hoeveel kost 3 liter?', answer: '€ 37,50', lines: ['62,50 : 5 = 12,50', '12,50 x 3 = 37,50'] } },
   { id: 'tussenstap', title: 'Tussenstap en afronden',
     what: 'De tussenstap is de middelste kolom van je tabel. Via 1 lukt altijd. Een andere handige tussenstap mag ook.',
-    when: 'Bij elke verhoudingstabel. Komt er een lang getal uit de tussenstap? Reken dan door met dat lange getal. Rond pas aan het eind af.',
+    when: 'Bij elke verhoudingstabel. Komt er een lang getal uit de tussenstap? Reken dan door met dat lange getal, met minstens vier cijfers achter de komma. Rond pas aan het eind af.',
     example: { ask: 'Een auto rijdt 420 km op 27 liter benzine. Hoeveel hele kilometers rijdt hij op 40 liter?', rows: [['liter', '27', '1', '40'], ['km', '420', '15,5555...', '622,2222...']], lines: ['420 : 27 = 15,5555...', '15,5555... x 40 = 622,2222...', 'Antwoord: 622 km'] },
     care: 'Rond de tussenstap niet af. Met 16 krijg je 16 x 40 = 640 km. Dat is 18 km te veel. Laat het lange getal in je rekenmachine staan.',
     tryIt: { ask: '9 planten kosten samen € 40. Hoeveel kosten 14 planten? Rond af op hele centen.', answer: '€ 62,22', lines: ['40 : 9 = 4,4444...', '4,4444... x 14 = 62,2222...'] } },

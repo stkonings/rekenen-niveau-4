@@ -37,6 +37,7 @@ export function Result({ record, last, nextLevel, final, onNext, onStop }: { rec
     const first = wrongTry && !isChoice(step) && step !== 'opschrijven' ? (wrongTry.wrong ?? []).map(f => wrongTry.raw[f]?.trim()).filter(Boolean).join(' en ') : '';
     const before = first ? `Eerst typte je ${first}.` : '';
     if (!r) return null;
+    if (r.shown && r.tries.at(-1)?.right) return { cls: 'help', icon: <HintIcon />, label: r.hintsUsed >= 3 ? 'Ingevuld door de app' : 'Goed na uitleg', why: before };
     if (r.shown) return { cls: 'no', icon: <BadIcon />, label: 'Voorgedaan', why: before };
     if (r.hintsUsed >= 3) return { cls: 'help', icon: <HintIcon />, label: 'Ingevuld door de app', why: before };
     if (step === 'opschrijven' && unknown) return { cls: 'help', icon: <HintIcon />, label: 'Zelf vergelijken', why: '' };

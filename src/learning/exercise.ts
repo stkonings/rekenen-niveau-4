@@ -1,6 +1,6 @@
-import { nl } from '../core/q';
+import { fromFraction, nl } from '../core/q';
 import type { AttemptRecord, Response, Result } from '../core/records';
-import { amount, answerOf, count, lines, numbers, show, showMiddle, type Level, type TableQuestion } from '../content/tables';
+import { amount, answerOf, count, lines, numbers, show, showMiddle, spareWhy, type Level, type TableQuestion } from '../content/tables';
 import { checkAnswer, checkArrows, checkGap, checkLine, checkMiddle, checkMoreOrLess, checkRows, checkSetup, checkWhy, type Check, type Fault } from '../scoring/table';
 import { checkWorking } from '../scoring/working';
 
@@ -11,8 +11,12 @@ export type Values = Partial<Record<Field, string>>;
 export interface Draft {
   id: string; sessionId: string; startedAt: string; question: TableQuestion;
   step: number; values: Values; responses: Response[];
+  read?: boolean;                          // she has read the text, so the first step may appear
 }
-export interface Feedback { type: 'goed' | 'fout' | 'hint' | 'voorgedaan'; title: string; text: string }
+/** The text comes first and alone. A draft from before this was added is past it as soon as something was done. */
+export const isReading = (d: Draft) => !d.read && d.step === 0 && !d.responses.length;
+/** points: an explanation in short lines, each with a word in front that says what it is about. */
+export interface Feedback { type: 'goed' | 'fout' | 'hint' | 'voorgedaan'; title: string; text: string; points?: [about: string, text: string][] }
 export interface Outcome { draft: Draft; feedback: Feedback | null; wrong: Field[]; at?: Field }
 
 export const SCORER_VERSION = 1;
@@ -107,28 +111,36 @@ function praise(z: TableQuestion, step: StepId): Feedback | null {
   }
 }
 
-/** The solution of a step in one sentence, next to what she typed. */
-function explainShown(z: TableQuestion, step: StepId, fault: Fault, values: Values, wrong: Field[]): Feedback {
-  const v = numbers(z), l = lines(z), s = solution(z);
-  const hers = wrong.map(f => values[f]?.trim()).filter(Boolean).join(' en ');
+/** How a step goes, with its solution. At the last step what she typed is repeated, because the result page no longer shows it in place. */
+function explain(z: TableQuestion, step: StepId, fault?: Fault, hers = '', wrong: Field[] = []): Feedback {
+  const v = numbers(z), l = lines(z), s = solution(z), ends = step === stepsOf(z).at(-1);
+  const arrows = (sign: string) => (wrong.some(f => f.startsWith('op')) ? `Op beide pijlen hoort ${sign}. ` : ''), stop = (sum: string) => (sum.endsWith('...') ? sum : `${sum}.`);
   const text = {
     waarom: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Daarom staan ze onder elkaar.`,
     schatting: `${count(z, v.c)} is ${s.schatting} dan ${nl(v.a)}. Dus het wordt ook ${s.schatting} dan ${amount(z, v.b)}.`,
-    'naar-1': `Op beide pijlen hoort ${s.op1t}. Onder wordt het ${l.toOne.sum} = ${s.m}.`,
-    verder: `Op beide pijlen hoort ${s.op2t}. Onder wordt het ${l.toAsked.sum} = ${s.x}.`,
+    'naar-1': `${arrows(s.op1t)}Onder wordt het ${stop(`${l.toOne.sum} = ${s.m}`)}`,
+    verder: `${arrows(s.op2t)}Onder wordt het ${l.toAsked.sum} = ${s.x}.`,
     vak: z.hide === 'tussen' ? `De som is ${l.toOne.sum} = ${s.m}.` : `De som is ${l.toAsked.sum} = ${s.x}.`,
     gat: `Hier hoort ${s.gat}, het getal op de pijl.`,
     regels: `De regels zijn ${s.regel1} en ${s.regel2}.`,
-    rijen: `De vraag gaat over ‘${z.rows[0]}’ en ‘${z.rows[1]}’. Die twee zet je in de tabel.`,
+    rijen: 'Welke twee soorten getallen heb je dus nodig?',
     opzetten: `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Die twee staan links onder elkaar. Rechtsboven staat ${nl(v.c)}, want daar gaat de vraag over.`,
     opschrijven: `Je schrijft ${s.regel1} en op de volgende regel ${s.regel2}.`,
     'kijk-naar-1': '', 'kijk-verder': '',
   }[step];
-  const typed = isChoice(step) || step === 'opschrijven' || !hers ? '' : ` Jij had: ${hers}.`;
-  return { type: 'voorgedaan', title: 'Zo gaat deze stap', text: `${text}${typed} ${fault.kind === 'aanpak' ? fault.text : ''}`.trim() };
+  const points: Feedback['points'] = step !== 'rijen' ? undefined : [
+    ['Je zoekt', `‘${z.rows[1]}’ voor ${count(z, v.c)}.`],
+    ['Je weet', `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar.`],
+    ['Niet nodig', `${nl(fromFraction(z.spare!.value))} ${z.spare!.label}. ${spareWhy(z)}`.trim()],
+  ];
+  const typed = ends && step !== 'opschrijven' && hers ? `Jij had: ${hers}.` : '';
+  const cause = fault?.kind === 'aanpak' && fault.code !== 'verkeerd-paar' ? fault.text : '';      // the wrong pair is what this explanation is about already
+  const turn = ends || step === 'rijen' ? '' : isChoice(step) ? 'Kies nu zelf.' : 'Vul het nu zelf in.';
+  return { type: 'voorgedaan', title: 'Zo gaat deze stap', text: [text, typed, cause, turn].filter(Boolean).join(' '), ...(points ? { points } : {}) };
 }
 
-/** Checks the current step. The first mistake is explained; after the second one the solution of this step is filled in. */
+/** Checks the current step. The first mistake gets a comment. After the second one the whole step is explained while it is still on the screen, and she does it herself.
+ *  Only at the last step the exercise ends there, because the result page shows the whole calculation. */
 export function check(d: Draft, now: string): Outcome {
   const step = stepOf(d);
   if (!step) return { draft: d, feedback: null, wrong: [] };
@@ -152,13 +164,15 @@ export function check(d: Draft, now: string): Outcome {
     return { draft: { ...d, step: d.step + 1, responses }, feedback: null, wrong: [] };
   }
 
-  // The most serious fault decides the result; the first one is explained.
+  // The most serious fault decides the result; the first one is explained. A comma or rounding never uses up a try: the comment already says what to type.
   const kind = faults.some(f => f.kind === 'aanpak') ? 'aanpak' : faults.some(f => f.kind === 'slip') ? 'slip' : 'komma';
   const before = responseOf(d, step)?.tries.filter(t => t.kind === 'slip' || t.kind === 'aanpak').length ?? 0, solve = kind !== 'komma' && before >= 1;
   const responses = respond(d, step, r => ({ ...r, tries: [...r.tries, { raw, at: now, right: false, wrong, code: first.code, kind }], shown: r.shown || solve }));
   if (!solve) return { draft: { ...d, responses }, feedback: { type: 'fout', title: 'Dit klopt nog niet', text: first.text }, wrong, at: first.field as Field };
+  const feedback = explain(d.question, step, first, wrong.map(f => d.values[f]?.trim()).filter(Boolean).join(' en '), wrong);
+  if (d.step < stepsOf(d.question).length - 1) return { draft: { ...d, responses }, feedback, wrong, at: first.field as Field };
   const s = solution(d.question), values = { ...d.values, ...Object.fromEntries(fields.map(f => [f, s[f]])) };
-  return { draft: { ...d, step: d.step + 1, values, responses }, feedback: explainShown(d.question, step, first, d.values, wrong), wrong: [] };
+  return { draft: { ...d, step: d.step + 1, values, responses }, feedback, wrong: [] };
 }
 
 /** Moves on in the example, where there is nothing to check. */
@@ -180,17 +194,18 @@ export function hintsFor(z: TableQuestion, step: StepId | undefined): string[] {
     default: return [];
   }
 }
-/** Hint 1 gives a direction, hint 2 says what to do, and the last one fills the step in. */
+/** Hint 1 gives a direction, hint 2 says what to do, and the last one fills the step in. After an explanation there is nothing left to hint at: the step is filled in, or for a choice explained again. */
 export function hint(d: Draft): Outcome {
   const step = stepOf(d), list = hintsFor(d.question, step);
   if (!step || !list.length) return { draft: d, feedback: null, wrong: [] };
-  const used = responseOf(d, step)?.hintsUsed ?? 0, fill = used >= list.length && !isChoice(step), number = Math.min(used + 1, fill ? 3 : list.length);
+  const { hintsUsed: used = 0, shown = false } = responseOf(d, step) ?? {}, fill = hintFills(d), number = fill ? 3 : Math.min(used + 1, list.length);
+  if (shown && isChoice(step)) return { draft: d, feedback: explain(d.question, step), wrong: [] };
   const responses = respond(d, step, r => ({ ...r, hintsUsed: Math.max(r.hintsUsed, number) }));
   if (!fill) return { draft: { ...d, responses }, feedback: { type: 'hint', title: list.length > 1 ? `Hint ${number} van ${list.length}` : 'Hint', text: list[number - 1] }, wrong: [] };
   const s = solution(d.question), values = { ...d.values, ...Object.fromEntries(fieldsOf(d.question, step).map(f => [f, s[f]])) };
   return { draft: { ...d, values, responses }, feedback: { type: 'hint', title: 'Ingevuld', text: 'De stap staat er nu. Loop hem na en kies dan Controleer.' }, wrong: [] };
 }
-export const hintFills = (d: Draft) => { const s = stepOf(d), n = hintsFor(d.question, s).length; return n > 1 && !isChoice(s) && (responseOf(d, s)?.hintsUsed ?? 0) >= n; };
+export const hintFills = (d: Draft) => { const s = stepOf(d), n = hintsFor(d.question, s).length, r = responseOf(d, s); return n > 1 && !isChoice(s) && !!r && (r.shown || r.hintsUsed >= n); };
 
 /** Right: every step right first time, with at most hint 1. Wrong: wrong approach, or the solution was shown. Otherwise partly right. */
 export function resultOf(responses: Response[]): Result {

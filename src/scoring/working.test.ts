@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { nl, q, toFraction } from '../core/q';
 import { answerOf, CONTEXTS, makeQuestion, numbers, show, showMiddle, type TableQuestion } from '../content/tables';
 import { solution } from '../learning/exercise';
-import { checkRows, checkSetup, rowOptions } from './table';
+import { checkAnswer, checkLine, checkRows, checkSetup, rowOptions } from './table';
 import { checkWorking } from './working';
 
 const rolls: TableQuestion = {
@@ -27,7 +27,7 @@ describe('a typed calculation: 6 broodjes for € 4,50, asked 10', () => {
     ['4,50 : 6', 'vorm geen-uitkomst'], ['4,50 : 6 = 0,75\n0,75 x 10', 'vorm geen-uitkomst'],
     ['4.50 : 6 = 0.75\n0.75 x 10 = 7.50', 'komma punt'], ['4,50 : 6 = 0,75\n0,75 x 10 = 7,50\nAntwoord: 7.50', 'komma punt'],
     ['4,50 : 6 = 0,57\n0,57 x 10 = 5,70', 'slip rekenfout'], ['4,50 : 6 = 0,75\n0,75 x 10 = 75', 'slip rekenfout'], ['4,50 : 6 = 0,75\n0,75 x 10 = 7,50\nAntwoord: 7 euro', 'slip antwoord-anders'],
-    ['4,50 : 6 = 0,8\n0,8 x 10 = 8', 'slip te-vroeg-afgerond'], ['4,50 : 6 = 0,75', 'slip stap-mist'], ['0,75 x 10 = 7,50', 'slip stap-mist'], ['4,50 : 6 = 0,75\n4,50 + 3 = 7,50', 'slip stap-mist'],
+    ['4,50 : 6 = 0,8\n0,8 x 10 = 8', 'komma te-vroeg-afgerond'], ['4,50 : 6 = 0,75', 'slip stap-mist'], ['0,75 x 10 = 7,50', 'slip stap-mist'], ['4,50 : 6 = 0,75\n4,50 + 3 = 7,50', 'slip stap-mist'],
     ['6 : 4,50 = 0,75\n0,75 x 10 = 7,50', 'aanpak omgedraaid'], ['6 : 4,50 = 1,33\n1,33 x 10 = 13,30', 'aanpak omgedraaid'], ['4,50 : 10 = 0,45\n0,45 x 6 = 2,70', 'aanpak verkeerd-paar'],
     ['4,50 x 10 = 45', 'aanpak verkeerde-kolom'], ['4,50 x 6 = 27', 'aanpak keer-in-plaats-van-delen'], ['10 - 6 = 4\n4,50 + 4 = 8,50', 'aanpak opgeteld'], ['4,50 : 6 = 0,75\n0,75 x 4 = 3', 'aanpak alleen-erbij'],
     ['4,50 x 12 = 54', 'aanpak overbodig-getal'], ['4,50 : 7 = 0,64', 'onbekend niet-herkend'], ['ik deel ( door 6 = \n iets', 'onbekend niet-herkend'], ['4,50 : 0 = 0', 'onbekend niet-herkend'],
@@ -65,15 +65,15 @@ describe('a typed calculation: 6 broodjes for € 4,50, asked 10', () => {
 describe('a middle step that does not end: 3 kilo for € 4, asked 5', () => {
   test.each([['4 : 3 = 1,3333...\n1,3333... x 5 = 6,67'], ['4 : 3 = 1,33\n1,33 x 5 = 6,67'], ['4 : 3 = 1,3333\n1,3333 x 5 = 6,6666...\nAntwoord: 6,67'], ['4 : 3 x 5 = 6,67'], ['5 kilo = 4 : 3 x 5 = 6,6667\nAntwoord: € 6,67']])('right: %j', raw => expect(code(apples, raw)).toBe('goed'));
   test.each([
-    ['4 : 3 = 1,33\n1,33 x 5 = 6,65', 'slip te-vroeg-afgerond'], ['4 : 3 = 1,3\n1,3 x 5 = 6,50', 'slip te-vroeg-afgerond'], ['4 : 3 = 1\n1 x 5 = 5', 'slip te-vroeg-afgerond'],
-    ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,7', 'slip antwoord-afronden'], ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,6666...\nAntwoord: 6,6666', 'slip antwoord-anders'], ['3 : 4 = 0,75\n0,75 x 5 = 3,75', 'aanpak omgedraaid'],
-    ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,66', 'slip antwoord-afronden'], ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,6666...\nAntwoord: 6,66', 'slip antwoord-anders'], ['4 : 3 = 1.333\n1.333 x 5 = 6,67', 'komma punt'],
+    ['4 : 3 = 1,33\n1,33 x 5 = 6,65', 'komma te-vroeg-afgerond'], ['4 : 3 = 1,3\n1,3 x 5 = 6,50', 'komma te-vroeg-afgerond'], ['4 : 3 = 1\n1 x 5 = 5', 'komma te-vroeg-afgerond'],
+    ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,7', 'komma antwoord-afronden'], ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,6666...\nAntwoord: 6,6666', 'komma antwoord-anders'], ['3 : 4 = 0,75\n0,75 x 5 = 3,75', 'aanpak omgedraaid'],
+    ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,66', 'komma antwoord-afronden'], ['4 : 3 = 1,3333...\n1,3333... x 5 = 6,6666...\nAntwoord: 6,66', 'komma antwoord-anders'], ['4 : 3 = 1.333\n1.333 x 5 = 6,67', 'komma punt'],
   ])('%j gives %s', (raw, want) => expect(code(apples, raw)).toBe(want));
 });
 
 test('rounding advice fits the question', () => {
   const text = (z: TableQuestion, raw: string) => checkWorking(z, raw).faults[0]?.text;
-  expect(text(rolls, '4,50 : 6 x 10 = 8')).toContain('Rond hier niet af'); expect(text(apples, '4 : 3 x 5 = 6,66')).toContain('derde cijfer'); expect(text(apples, '4 : 3 x 5 = 6,7')).toContain('Wat staat daarover in de vraag');
+  expect(text(rolls, '4,50 : 6 x 10 = 8')).toContain('Rond hier niet af'); expect(text(apples, '4 : 3 x 5 = 6,66')).toContain('derde cijfer'); expect(text(apples, '4 : 3 x 5 = 6,7')).toContain('twee cijfers achter de komma');
   expect(checkWorking(apples, '4 : 3 x 5 = 6,6666...').tip).toContain('hele centen'); expect(checkWorking(apples, '4 : 3 x 5 = 6,6666... = 6,67').tip).toBeUndefined();
 });
 
@@ -121,4 +121,25 @@ test('any text is judged without an error, and only a right route counts as righ
     const got = code(rolls, raw);
     if (got === 'goed') expect(raw.replace(/\s/g, ''), raw).toMatch(/=€?7,5/);
   }
+});
+
+describe('at least four decimals: everything that follows from them is right', () => {
+  const plants: TableQuestion = { ...apples, contextId: 'planten', rows: ['planten', 'prijs in €'], one: 'plant', many: 'planten', a: toFraction(q(7)), b: toFraction(q(20)), c: toFraction(q(15)), spare: { value: toFraction(q(50)), label: 'cm hoog' } };
+  const seven: TableQuestion = { ...plants, a: toFraction(q(9)), b: toFraction(q(22)), c: toFraction(q(20)) };                                                     // 22 : 9 = 2,4444..., answer 48,89
+  test.each(['20 : 7 = 2,8571\n2,8571 x 15 = 42,8565\nAntwoord: 42,86', '20 : 7 = 2,8571...\n2,8571... x 15 = 42,86', '20 : 7 = 2,857\n2,857 x 15 = 42,855\nAntwoord: 42,86', '15 : 7 = 2,1429\n2,1429 x 20 = 42,858\nAntwoord: 42,86', '20 : 7 = 2,857142857\n2,857142857 x 15 = 42,857142855\nAntwoord: 42,86'])('%j is right', raw => expect(checkWorking(plants, raw)).toEqual({ faults: [] }));
+  test('a cent off because of four decimals is right, with the exact amount', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 3000; seed++) {
+      const z = makeQuestion({ seed, level: 4, endless: true }), v = numbers(z), m = v.m.cut(4), x = m.mul(v.c).round(2), right = v.x.round(2); if (x.eq(right)) continue; seen++;
+      const M = nl(m, 4), X = nl(x, 2), C = nl(v.c);
+      for (const r of [checkAnswer(z, X, M), checkLine(z, 'c', `${M} x ${C} = ${X}`, 'regel2'), checkWorking(z, `${nl(v.b)} : ${nl(v.a)} = ${M}\n${M} x ${C} = ${X}`), checkWorking(z, `${nl(v.b)} : ${nl(v.a)} = ${M}\n${M} x ${C} = ${nl(m.mul(v.c), 4)}\nAntwoord: ${X}`)])
+        expect(r).toEqual({ faults: [], tip: `Goed gerekend. Met alle cijfers in je rekenmachine kom je op ${nl(right, right.isInt() ? undefined : 2)}.` });
+    }
+    expect(seen).toBeGreaterThan(10);
+  });
+  test('two decimals are still too few, and the comment says how many are needed', () => {
+    const r = checkWorking(seven, '22 : 9 = 2,44\n2,44 x 20 = 48,80'); expect(r.faults[0]).toMatchObject({ code: 'te-vroeg-afgerond', kind: 'komma' }); expect(r.faults[0].text).toContain('minstens vier cijfers achter de komma');
+    expect(checkAnswer(seven, '48,80', '2,44').faults[0]).toMatchObject({ code: 'te-vroeg-afgerond', kind: 'komma' });
+  });
+  test('an answer that is not rounded yet asks for two decimals', () => { for (const x of ['48,8889', '48,888', '48,9']) expect(checkAnswer(seven, x, '2,4444').faults[0]).toMatchObject({ code: 'antwoord-afronden', kind: 'komma', text: 'Bijna goed. Rond je antwoord af op hele centen. Dat zijn twee cijfers achter de komma.' }); });
 });

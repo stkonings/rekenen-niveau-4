@@ -3,7 +3,7 @@ import { readCell, readOperation, type Read, type Sign } from '../core/number';
 import { amount, answerOf, count, numbers, show, showMiddle, type TableQuestion } from '../content/tables';
 import { parseWorking, readings, type Seg, type Tok } from './parse';
 
-/** vorm: empty or unfinished, does not count as a try. komma: decimal point, a slip that does not use up a try.
+/** vorm: empty or unfinished, does not count as a try. komma: a decimal point, or rounded too much or not at all: a slip that does not use up a try.
  *  slip: right approach with a slip. aanpak: wrong approach. onbekend: the app cannot judge it, so it is never called wrong. */
 export type Kind = 'vorm' | 'komma' | 'slip' | 'aanpak' | 'onbekend';
 export interface Fault { field: string; code: string; kind: Kind; text: string }
@@ -17,7 +17,10 @@ const shifted = (x: Q, right: Q) => oneOf(x, [10, 100, 1000].flatMap(k => [right
 /** The route is right; only the rounding of the answer is not. */
 export const roundingText = (question: TableQuestion, value: Q, x: Q): string => !question.endless ? 'Bijna goed. Rond hier niet af. Neem alle cijfers van je rekenmachine over.'
   : same(value, x.cut(2)) ? 'Bijna goed. Kijk bij het afronden naar het derde cijfer achter de komma. Is dat 5 of hoger? Dan gaat het tweede cijfer 1 omhoog.'
-  : 'Bijna goed. Kijk nog eens naar het afronden. Wat staat daarover in de vraag?';
+  : 'Bijna goed. Rond je antwoord af op hele centen. Dat zijn twee cijfers achter de komma.';
+/** The least number of decimals for a middle step that does not end. Each step says so, and therefore every answer that follows from it is right, also if it is a cent off. */
+export const MIDDLE_DECIMALS = 4;
+export const centTip = (question: TableQuestion, x: Q) => `Goed gerekend. Met alle cijfers in je rekenmachine kom je op ${show(answerOf(question, x), question.money)}.`;
 /** 1.333 typed for 1,333 looks like a thousand. The same text with a comma shows whether that was meant. */
 export const withComma = (raw: string) => raw.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1,');
 
@@ -39,10 +42,10 @@ const isMiddle = (value: Q, decimals: number, m: Q) => same(value, m) || (!m.fit
 export function checkMiddle(question: TableQuestion, raw: string, field = 'm'): Check {
   const { a, b, m } = numbers(question), r = readCell(raw), f = form(field, raw, r, m);
   if (f) return { faults: [f] };
-  const { value, dec, cut } = r as Extract<Read, { kind: 'ok' }>;
+  const { value, dec } = r as Extract<Read, { kind: 'ok' }>;
   const A = nl(a), B = show(b, question.money);
   if (isMiddle(value, dec, m)) {
-    return { faults: [], ...(!m.fits(4) && (dec < 4 || !cut) ? { tip: `Uit ${B} : ${A} komt een lang getal. Schrijf dan vier cijfers achter de komma en puntjes. Zo staat het nu in de tabel.` } : {}) };
+    return { faults: [], ...(!m.fits(4) && dec < MIDDLE_DECIMALS ? { tip: `Uit ${B} : ${A} komt een lang getal. Neem dan minstens vier cijfers achter de komma over. Zo staat het nu in de tabel.` } : {}) };
   }
   const fault = (code: string, kind: Kind, text: string): Check => ({ faults: [{ field, code, kind, text }] });
   if (same(value, b)) return fault('een-rij-gedeeld', 'aanpak', 'Boven heb je gedeeld, onder nog niet. Wat je boven doet, doe je onder ook.');
@@ -50,7 +53,7 @@ export function checkMiddle(question: TableQuestion, raw: string, field = 'm'): 
   if (same(value, reverse) || (dec > 0 && oneOf(value, roundings(reverse, [dec])))) return fault('omgedraaid', 'aanpak', `Je hebt ${A} : ${B} gedaan. Het is andersom. Welk getal moet 1 worden? Daar deel je door.`);
   if (same(value, a.mul(b))) return fault('keer-in-plaats-van-delen', 'aanpak', `Je hebt ${B} x ${A} gedaan. Op de pijl hoort : ${A}, dus hier moet je delen.`);
   if (shifted(value, m)) return fault('komma-verschoven', 'slip', 'De cijfers kloppen. Kijk nog eens goed naar de komma en de nullen.');
-  if (oneOf(value, roundings(m, [0, 1, 2, 3]))) return fault('te-vroeg-afgerond', 'slip', `Je hebt de tussenstap afgerond. Dan klopt je antwoord straks niet precies. Neem ${m.fits(4) ? 'alle cijfers' : 'vier cijfers achter de komma'} over van ${B} : ${A}.`);
+  if (oneOf(value, roundings(m, [0, 1, 2, 3]))) return fault('te-vroeg-afgerond', 'komma', `Rond hier nog niet af, anders klopt je antwoord straks niet precies. Neem ${m.fits(4) ? 'alle cijfers' : 'minstens vier cijfers achter de komma'} over van ${B} : ${A}.`);
   return fault('rekenfout', 'slip', `${B} : ${A} is niet ${raw.trim()}. Tik de som nog eens in op je rekenmachine.`);
 }
 
@@ -71,11 +74,14 @@ export function checkAnswer(question: TableQuestion, raw: string, middle = '', f
   if (same(value, b)) return fault('niet-veranderd', 'aanpak', `${B} hoort bij ${count(question, a)}. De vraag gaat over ${count(question, c)}.`);
   const reverse = a.div(b).mul(c);
   if (same(value, reverse) || (dec > 0 && oneOf(value, roundings(reverse, [dec])))) return fault('omgedraaid', 'aanpak', 'Je hebt de getallen bij het delen omgedraaid. Welk getal moet 1 worden? Daar deel je door.');
+  const cents = value.round(2), follows = question.endless && oneOf(cents, roundings(m, [4, 5, 6, 7, 8]).map(s => s.mul(c).round(2)));
+  if (follows && same(value, cents)) return { faults: [], tip: centTip(question, v.x) };
+  if (question.endless && dec > 2 && (follows || same(cents, right))) return fault('antwoord-afronden', 'komma', roundingText(question, value, v.x));
   // 64,30 can come from 6,43 x 10 or from rounding 64,2857 to one decimal. Her own middle step decides, and otherwise the number of decimals typed.
   const early = steps.some(s => oneOf(value, [s.mul(c), s.mul(c).round(2), s.mul(c).cut(2)]));
   const ownEarly = own.kind === 'ok' && !same(own.value, m) && oneOf(value, [own.value.mul(c), own.value.mul(c).round(2)]);
-  if (question.endless && !ownEarly && oneOf(value, roundings(v.x, early ? [dec] : [0, 1, 2, 3, 4]))) return fault('antwoord-afronden', 'slip', roundingText(question, value, v.x));
-  if (early) return fault('te-vroeg-afgerond', 'slip', `Je aanpak klopt. Door het afronden van de tussenstap klopt je antwoord niet precies. Reken door met alle cijfers: ${B} : ${nl(a)} x ${C}.`);
+  if (question.endless && !ownEarly && oneOf(value, roundings(v.x, early ? [dec] : [0, 1, 2, 3, 4]))) return fault('antwoord-afronden', 'komma', roundingText(question, value, v.x));
+  if (early) return fault('te-vroeg-afgerond', 'komma', `Je aanpak klopt, maar je rekende met een afgerond getal. Reken met ${m.fits(4) ? 'alle cijfers' : 'minstens vier cijfers achter de komma'}: ${M} x ${C}.`);
   if (shifted(value, right)) return fault('komma-verschoven', 'slip', 'De cijfers kloppen. Kijk nog eens goed naar de komma en de nullen.');
   return fault('rekenfout', 'slip', `${M} x ${C} is niet ${raw.trim()}. Tik de som nog eens in op je rekenmachine.`);
 }
@@ -153,10 +159,13 @@ export function checkLine(question: TableQuestion, to: '1' | 'c', raw: string, f
   const stated = last.stated.v, dec = last.stated.dec;
   const statedFits = same(stated, right) || (back ? isM(last.stated) : question.endless && dec >= 2 && (same(stated, v.x.round(dec)) || ((dec > 2 || last.stated.cut) && same(stated, v.x.cut(dec)))));
   if (numbersFit && oneOf(target, values)) {
+    // Worked out with the number as she wrote it. That is right with enough decimals, and also if the cents come out the same.
+    const own = back || !question.endless ? [] : readings(last.expr, () => undefined).filter(y => same(y.round(2), right) || last.toks.every(t => !isM(t) || t.dec >= MIDDLE_DECIMALS));
+    if (!statedFits && dec >= 2 && own.some(y => same(stated, y) || same(stated, y.round(dec)) || (dec > 2 && same(stated, y.cut(dec))))) return { faults: [], ...(dec === 2 ? { tip: centTip(question, v.x) } : {}) };
     if (statedFits) return { faults: [], ...(calcs.length > 1 ? { tip: 'Je stappen kloppen. Zet elke stap op een eigen regel, dan klopt ook het =-teken.' } : {}) };
-    if (!back && question.endless && same(stated, v.x.cut(2))) return fault('antwoord-afronden', 'slip', roundingText(question, stated, v.x));
+    if (!back && question.endless && same(stated, v.x.cut(2))) return fault('antwoord-afronden', 'komma', roundingText(question, stated, v.x));
     const early = back ? roundings(m, [0, 1, 2, 3]) : [...roundings(m, [0, 1, 2, 3, 4]), ...last.toks.filter(isM).map(t => t.v)].filter(s => !same(s, m)).flatMap(s => [s.mul(c), s.mul(c).round(2), s.mul(c).cut(2)]);
-    if (oneOf(stated, early)) return fault('te-vroeg-afgerond', 'slip', `Je som klopt, maar je hebt te vroeg afgerond. ${back ? 'Neem alle cijfers van je rekenmachine over.' : 'Reken door met het lange getal in je rekenmachine.'}`);
+    if (oneOf(stated, early)) return fault('te-vroeg-afgerond', 'komma', `Je som klopt, maar je hebt te vroeg afgerond. ${m.fits(4) ? 'Neem alle cijfers van je rekenmachine over.' : 'Neem bij de tussenstap minstens vier cijfers achter de komma.'}`);
     return fault('rekenfout', 'slip', 'Je som is goed, maar de uitkomst niet. Tik de som nog eens in op je rekenmachine.');
   }
   const is = (x: Q) => values.some(y => same(y, x)), hasSign = (s: string) => typed.replace(/[−–]/g, '-').includes(s);
