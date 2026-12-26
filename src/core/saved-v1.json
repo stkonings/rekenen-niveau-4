@@ -1,0 +1,1300 @@
+{
+ "madeBy": "74ab2b9",
+ "results": [
+  "goed",
+  "deels",
+  "goed",
+  "deels",
+  "goed",
+  "fout",
+  "goed",
+  "fout",
+  "goed",
+  "goed",
+  "goed"
+ ],
+ "records": [
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000000",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:00:00.000Z",
+   "type": "setting",
+   "key": "begin:VH-01",
+   "value": "1"
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000001",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:03:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000900",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:01:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 500,
+    "skillId": "VH-01",
+    "level": 1,
+    "contextId": "verf",
+    "endless": false,
+    "text": "Voor 20 m² muur heb je 5 liter verf nodig.",
+    "ask": "Hoeveel liter verf heb je nodig voor 28 m² muur?",
+    "rows": [
+     "m²",
+     "liter verf"
+    ],
+    "one": "m²",
+    "many": "m²",
+    "unit": "liter",
+    "money": false,
+    "a": {
+     "n": 20,
+     "d": 1
+    },
+    "b": {
+     "n": 5,
+     "d": 1
+    },
+    "c": {
+     "n": 28,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "waarom",
+     "tries": [
+      {
+       "raw": {
+        "waarom": "samen"
+       },
+       "at": "2026-12-26T18:02:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000002",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:08:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000900",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:04:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 501,
+    "skillId": "VH-01",
+    "level": 2,
+    "contextId": "printer",
+    "hide": "tussen",
+    "endless": false,
+    "text": "Een printer print 93 bladzijden in 3 minuten.",
+    "ask": "Hoeveel bladzijden print hij in 20 minuten?",
+    "rows": [
+     "minuten",
+     "bladzijden"
+    ],
+    "one": "minuut",
+    "many": "minuten",
+    "unit": "bladzijden",
+    "money": false,
+    "a": {
+     "n": 3,
+     "d": 1
+    },
+    "b": {
+     "n": 93,
+     "d": 1
+    },
+    "c": {
+     "n": 20,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "vak",
+     "tries": [
+      {
+       "raw": {
+        "m": "7777"
+       },
+       "at": "2026-12-26T18:05:00.000Z",
+       "right": false,
+       "wrong": [
+        "m"
+       ],
+       "code": "rekenfout",
+       "kind": "slip"
+      },
+      {
+       "raw": {
+        "m": "31"
+       },
+       "at": "2026-12-26T18:06:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "gat",
+     "tries": [
+      {
+       "raw": {
+        "gat": "3"
+       },
+       "at": "2026-12-26T18:07:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "deels",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000003",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:12:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000900",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:09:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 502,
+    "skillId": "VH-01",
+    "level": 2,
+    "contextId": "loon",
+    "hide": "eind",
+    "endless": false,
+    "text": "Voor 5 uur werk krijg je € 86,25.",
+    "ask": "Hoeveel krijg je voor 19 uur werk?",
+    "rows": [
+     "uur",
+     "loon in €"
+    ],
+    "one": "uur",
+    "many": "uur",
+    "unit": "euro",
+    "money": true,
+    "a": {
+     "n": 5,
+     "d": 1
+    },
+    "b": {
+     "n": 345,
+     "d": 4
+    },
+    "c": {
+     "n": 19,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "vak",
+     "tries": [
+      {
+       "raw": {
+        "x": "327,75"
+       },
+       "at": "2026-12-26T18:10:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "gat",
+     "tries": [
+      {
+       "raw": {
+        "gat": "19"
+       },
+       "at": "2026-12-26T18:11:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000004",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:18:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000900",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:13:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 503,
+    "skillId": "VH-01",
+    "level": 3,
+    "contextId": "soep",
+    "endless": false,
+    "text": "In een recept voor soep staat 1,2 kg tomaten voor 8 personen.",
+    "ask": "Hoeveel kilo tomaten heb je nodig voor 26 personen?",
+    "rows": [
+     "personen",
+     "kg tomaten"
+    ],
+    "one": "persoon",
+    "many": "personen",
+    "unit": "kg",
+    "money": false,
+    "a": {
+     "n": 8,
+     "d": 1
+    },
+    "b": {
+     "n": 6,
+     "d": 5
+    },
+    "c": {
+     "n": 26,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "schatting",
+     "tries": [
+      {
+       "raw": {
+        "schatting": "meer"
+       },
+       "at": "2026-12-26T18:14:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 2,
+     "shown": false
+    },
+    {
+     "stepId": "naar-1",
+     "tries": [
+      {
+       "raw": {
+        "op1t": ": 8",
+        "op1b": ": 8",
+        "m": "0,15"
+       },
+       "at": "2026-12-26T18:15:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 2,
+     "shown": false
+    },
+    {
+     "stepId": "verder",
+     "tries": [
+      {
+       "raw": {
+        "op2t": "x 26",
+        "op2b": "x 26",
+        "x": "3,9"
+       },
+       "at": "2026-12-26T18:16:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 2,
+     "shown": false
+    },
+    {
+     "stepId": "regels",
+     "tries": [
+      {
+       "raw": {
+        "regel1": "1,2 : 8 = 0,15",
+        "regel2": "0,15 x 26 = 3,9"
+       },
+       "at": "2026-12-26T18:17:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 2,
+     "shown": false
+    }
+   ],
+   "result": "deels",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000005",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:24:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000900",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:19:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 504,
+    "skillId": "VH-01",
+    "level": 3,
+    "contextId": "schoonmaak",
+    "endless": false,
+    "text": "In 5 liter water doe je 60 ml schoonmaakmiddel.",
+    "ask": "Hoeveel ml schoonmaakmiddel doe je in 2 liter water?",
+    "rows": [
+     "liter water",
+     "ml middel"
+    ],
+    "one": "liter",
+    "many": "liter",
+    "unit": "ml",
+    "money": false,
+    "a": {
+     "n": 5,
+     "d": 1
+    },
+    "b": {
+     "n": 60,
+     "d": 1
+    },
+    "c": {
+     "n": 2,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "schatting",
+     "tries": [
+      {
+       "raw": {
+        "schatting": "minder"
+       },
+       "at": "2026-12-26T18:20:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "naar-1",
+     "tries": [
+      {
+       "raw": {
+        "op1t": ": 5",
+        "op1b": ": 5",
+        "m": "12"
+       },
+       "at": "2026-12-26T18:21:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "verder",
+     "tries": [
+      {
+       "raw": {
+        "op2t": "x 2",
+        "op2b": "x 2",
+        "x": "24"
+       },
+       "at": "2026-12-26T18:22:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "regels",
+     "tries": [
+      {
+       "raw": {
+        "regel1": "60 : 5 = 12",
+        "regel2": "12 x 2 = 24"
+       },
+       "at": "2026-12-26T18:23:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000006",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:32:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000901",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:25:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 505,
+    "skillId": "VH-01",
+    "level": 3,
+    "contextId": "broodjes",
+    "endless": false,
+    "text": "Bij de bakker betaal je € 6 voor 12 broodjes.",
+    "ask": "Hoeveel betaal je voor 14 broodjes?",
+    "rows": [
+     "broodjes",
+     "prijs in €"
+    ],
+    "one": "broodje",
+    "many": "broodjes",
+    "unit": "euro",
+    "money": true,
+    "a": {
+     "n": 12,
+     "d": 1
+    },
+    "b": {
+     "n": 6,
+     "d": 1
+    },
+    "c": {
+     "n": 14,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "schatting",
+     "tries": [
+      {
+       "raw": {
+        "schatting": "meer"
+       },
+       "at": "2026-12-26T18:26:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "naar-1",
+     "tries": [
+      {
+       "raw": {
+        "op1t": ": 12",
+        "op1b": ": 12",
+        "m": "6"
+       },
+       "at": "2026-12-26T18:27:00.000Z",
+       "right": false,
+       "wrong": [
+        "m"
+       ],
+       "code": "een-rij-gedeeld",
+       "kind": "aanpak"
+      },
+      {
+       "raw": {
+        "op1t": ": 12",
+        "op1b": ": 12",
+        "m": "0,50"
+       },
+       "at": "2026-12-26T18:28:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "verder",
+     "tries": [
+      {
+       "raw": {
+        "op2t": "x 14",
+        "op2b": "x 14",
+        "x": "84"
+       },
+       "at": "2026-12-26T18:29:00.000Z",
+       "right": false,
+       "wrong": [
+        "x"
+       ],
+       "code": "verkeerde-kolom",
+       "kind": "aanpak"
+      },
+      {
+       "raw": {
+        "op2t": "x 14",
+        "op2b": "x 14",
+        "x": "7"
+       },
+       "at": "2026-12-26T18:30:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "regels",
+     "tries": [
+      {
+       "raw": {
+        "regel1": "6 : 12 = 0,50",
+        "regel2": "0,50 x 14 = 7"
+       },
+       "at": "2026-12-26T18:31:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "fout",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000007",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:36:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000901",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:33:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 506,
+    "skillId": "VH-01",
+    "level": 2,
+    "contextId": "broodjes",
+    "hide": "eind",
+    "endless": false,
+    "text": "Bij de bakker betaal je € 11,40 voor 12 broodjes.",
+    "ask": "Hoeveel betaal je voor 21 broodjes?",
+    "rows": [
+     "broodjes",
+     "prijs in €"
+    ],
+    "one": "broodje",
+    "many": "broodjes",
+    "unit": "euro",
+    "money": true,
+    "a": {
+     "n": 12,
+     "d": 1
+    },
+    "b": {
+     "n": 57,
+     "d": 5
+    },
+    "c": {
+     "n": 21,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "vak",
+     "tries": [
+      {
+       "raw": {
+        "x": "19,95"
+       },
+       "at": "2026-12-26T18:34:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "gat",
+     "tries": [
+      {
+       "raw": {
+        "gat": "21"
+       },
+       "at": "2026-12-26T18:35:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000008",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:44:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000901",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:37:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 507,
+    "skillId": "VH-01",
+    "level": 3,
+    "contextId": "printer",
+    "endless": false,
+    "text": "Een printer print 100 bladzijden in 4 minuten.",
+    "ask": "Hoeveel bladzijden print hij in 13 minuten?",
+    "rows": [
+     "minuten",
+     "bladzijden"
+    ],
+    "one": "minuut",
+    "many": "minuten",
+    "unit": "bladzijden",
+    "money": false,
+    "a": {
+     "n": 4,
+     "d": 1
+    },
+    "b": {
+     "n": 100,
+     "d": 1
+    },
+    "c": {
+     "n": 13,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "schatting",
+     "tries": [
+      {
+       "raw": {
+        "schatting": "meer"
+       },
+       "at": "2026-12-26T18:38:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "naar-1",
+     "tries": [
+      {
+       "raw": {
+        "op1t": ": 4",
+        "op1b": ": 4",
+        "m": "100"
+       },
+       "at": "2026-12-26T18:39:00.000Z",
+       "right": false,
+       "wrong": [
+        "m"
+       ],
+       "code": "een-rij-gedeeld",
+       "kind": "aanpak"
+      },
+      {
+       "raw": {
+        "op1t": ": 4",
+        "op1b": ": 4",
+        "m": "100"
+       },
+       "at": "2026-12-26T18:40:00.000Z",
+       "right": false,
+       "wrong": [
+        "m"
+       ],
+       "code": "een-rij-gedeeld",
+       "kind": "aanpak"
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": true
+    },
+    {
+     "stepId": "verder",
+     "tries": [
+      {
+       "raw": {
+        "op2t": "x 13",
+        "op2b": "x 13",
+        "x": "1300"
+       },
+       "at": "2026-12-26T18:41:00.000Z",
+       "right": false,
+       "wrong": [
+        "x"
+       ],
+       "code": "verkeerde-kolom",
+       "kind": "aanpak"
+      },
+      {
+       "raw": {
+        "op2t": "x 13",
+        "op2b": "x 13",
+        "x": "1300"
+       },
+       "at": "2026-12-26T18:42:00.000Z",
+       "right": false,
+       "wrong": [
+        "x"
+       ],
+       "code": "verkeerde-kolom",
+       "kind": "aanpak"
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": true
+    },
+    {
+     "stepId": "regels",
+     "tries": [
+      {
+       "raw": {
+        "regel1": "100 : 4 = 25",
+        "regel2": "25 x 13 = 325"
+       },
+       "at": "2026-12-26T18:43:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "fout",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000009",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:48:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000901",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:45:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 508,
+    "skillId": "VH-01",
+    "level": 2,
+    "contextId": "appels",
+    "hide": "eind",
+    "endless": false,
+    "text": "In de winkel betaal je € 6 voor 3 kilo appels.",
+    "ask": "Hoeveel betaal je voor 11 kilo appels?",
+    "rows": [
+     "kilo",
+     "prijs in €"
+    ],
+    "one": "kilo",
+    "many": "kilo",
+    "unit": "euro",
+    "money": true,
+    "a": {
+     "n": 3,
+     "d": 1
+    },
+    "b": {
+     "n": 6,
+     "d": 1
+    },
+    "c": {
+     "n": 11,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "vak",
+     "tries": [
+      {
+       "raw": {
+        "x": "22"
+       },
+       "at": "2026-12-26T18:46:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "gat",
+     "tries": [
+      {
+       "raw": {
+        "gat": "11"
+       },
+       "at": "2026-12-26T18:47:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000010",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T18:54:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000901",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:49:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 509,
+    "skillId": "VH-01",
+    "level": 3,
+    "contextId": "soep",
+    "endless": false,
+    "text": "In een recept voor soep staat 0,6 kg tomaten voor 6 personen.",
+    "ask": "Hoeveel kilo tomaten heb je nodig voor 15 personen?",
+    "rows": [
+     "personen",
+     "kg tomaten"
+    ],
+    "one": "persoon",
+    "many": "personen",
+    "unit": "kg",
+    "money": false,
+    "a": {
+     "n": 6,
+     "d": 1
+    },
+    "b": {
+     "n": 3,
+     "d": 5
+    },
+    "c": {
+     "n": 15,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "schatting",
+     "tries": [
+      {
+       "raw": {
+        "schatting": "meer"
+       },
+       "at": "2026-12-26T18:50:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "naar-1",
+     "tries": [
+      {
+       "raw": {
+        "op1t": ": 6",
+        "op1b": ": 6",
+        "m": "0,1"
+       },
+       "at": "2026-12-26T18:51:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "verder",
+     "tries": [
+      {
+       "raw": {
+        "op2t": "x 15",
+        "op2b": "x 15",
+        "x": "1,5"
+       },
+       "at": "2026-12-26T18:52:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "regels",
+     "tries": [
+      {
+       "raw": {
+        "regel1": "0,6 : 6 = 0,1",
+        "regel2": "0,1 x 15 = 1,5"
+       },
+       "at": "2026-12-26T18:53:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  },
+  {
+   "id": "aaaaaaaa-0000-4000-8000-000000000011",
+   "schema": 1,
+   "deviceId": "11111111-2222-4333-8444-555555555555",
+   "at": "2026-12-26T19:00:00.000Z",
+   "type": "attempt",
+   "sessionId": "aaaaaaaa-0000-4000-8000-000000000901",
+   "mode": "practice",
+   "startedAt": "2026-12-26T18:55:00.000Z",
+   "question": {
+    "templateId": "vh-tabel",
+    "templateVersion": 1,
+    "seed": 510,
+    "skillId": "VH-01",
+    "level": 3,
+    "contextId": "stof",
+    "endless": true,
+    "text": "Op de markt kost 6 meter stof € 70.",
+    "ask": "Hoeveel kost 10 meter stof? Rond af op hele centen.",
+    "rows": [
+     "meter",
+     "prijs in €"
+    ],
+    "one": "meter",
+    "many": "meter",
+    "unit": "euro",
+    "money": true,
+    "a": {
+     "n": 6,
+     "d": 1
+    },
+    "b": {
+     "n": 70,
+     "d": 1
+    },
+    "c": {
+     "n": 10,
+     "d": 1
+    }
+   },
+   "responses": [
+    {
+     "stepId": "schatting",
+     "tries": [
+      {
+       "raw": {
+        "schatting": "meer"
+       },
+       "at": "2026-12-26T18:56:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "naar-1",
+     "tries": [
+      {
+       "raw": {
+        "op1t": ": 6",
+        "op1b": ": 6",
+        "m": "11,6666..."
+       },
+       "at": "2026-12-26T18:57:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "verder",
+     "tries": [
+      {
+       "raw": {
+        "op2t": "x 10",
+        "op2b": "x 10",
+        "x": "116,67"
+       },
+       "at": "2026-12-26T18:58:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    },
+    {
+     "stepId": "regels",
+     "tries": [
+      {
+       "raw": {
+        "regel1": "70 : 6 = 11,6666...",
+        "regel2": "11,6666... x 10 = 116,67"
+       },
+       "at": "2026-12-26T18:59:00.000Z",
+       "right": true
+      }
+     ],
+     "hintsUsed": 0,
+     "shown": false
+    }
+   ],
+   "result": "goed",
+   "scorerVersion": 1
+  }
+ ],
+ "drafts": [
+  {
+   "at": "kijk-naar-1",
+   "draft": {
+    "id": "aaaaaaaa-0000-4000-8000-000000000960",
+    "sessionId": "aaaaaaaa-0000-4000-8000-000000000950",
+    "startedAt": "2026-12-26T19:01:00.000Z",
+    "question": {
+     "templateId": "vh-tabel",
+     "templateVersion": 1,
+     "seed": 700,
+     "skillId": "VH-01",
+     "level": 1,
+     "contextId": "museum",
+     "endless": false,
+     "text": "Je betaalt € 30 voor 3 kaartjes voor een museum.",
+     "ask": "Hoeveel kosten 7 kaartjes?",
+     "rows": [
+      "kaartjes",
+      "prijs in €"
+     ],
+     "one": "kaartje",
+     "many": "kaartjes",
+     "unit": "euro",
+     "money": true,
+     "a": {
+      "n": 3,
+      "d": 1
+     },
+     "b": {
+      "n": 30,
+      "d": 1
+     },
+     "c": {
+      "n": 7,
+      "d": 1
+     }
+    },
+    "step": 1,
+    "values": {
+     "waarom": "samen"
+    },
+    "responses": [
+     {
+      "stepId": "waarom",
+      "tries": [
+       {
+        "raw": {
+         "waarom": "samen"
+        },
+        "at": "2026-12-26T19:02:00.000Z",
+        "right": true
+       }
+      ],
+      "hintsUsed": 0,
+      "shown": false
+     }
+    ]
+   }
+  },
+  {
+   "at": "gat",
+   "draft": {
+    "id": "aaaaaaaa-0000-4000-8000-000000000961",
+    "sessionId": "aaaaaaaa-0000-4000-8000-000000000950",
+    "startedAt": "2026-12-26T19:03:00.000Z",
+    "question": {
+     "templateId": "vh-tabel",
+     "templateVersion": 1,
+     "seed": 701,
+     "skillId": "VH-01",
+     "level": 2,
+     "contextId": "appels",
+     "hide": "eind",
+     "endless": false,
+     "text": "In de winkel betaal je € 11,75 voor 5 kilo appels.",
+     "ask": "Hoeveel betaal je voor 11 kilo appels?",
+     "rows": [
+      "kilo",
+      "prijs in €"
+     ],
+     "one": "kilo",
+     "many": "kilo",
+     "unit": "euro",
+     "money": true,
+     "a": {
+      "n": 5,
+      "d": 1
+     },
+     "b": {
+      "n": 47,
+      "d": 4
+     },
+     "c": {
+      "n": 11,
+      "d": 1
+     }
+    },
+    "step": 1,
+    "values": {
+     "x": "25,85"
+    },
+    "responses": [
+     {
+      "stepId": "vak",
+      "tries": [
+       {
+        "raw": {
+         "x": "25,85"
+        },
+        "at": "2026-12-26T19:04:00.000Z",
+        "right": true
+       }
+      ],
+      "hintsUsed": 0,
+      "shown": false
+     }
+    ]
+   }
+  },
+  {
+   "at": "verder",
+   "draft": {
+    "id": "aaaaaaaa-0000-4000-8000-000000000962",
+    "sessionId": "aaaaaaaa-0000-4000-8000-000000000950",
+    "startedAt": "2026-12-26T19:05:00.000Z",
+    "question": {
+     "templateId": "vh-tabel",
+     "templateVersion": 1,
+     "seed": 702,
+     "skillId": "VH-01",
+     "level": 3,
+     "contextId": "benzine",
+     "endless": false,
+     "text": "Een auto rijdt 124 km op 8 liter benzine.",
+     "ask": "Hoeveel kilometer rijdt de auto op 27 liter benzine?",
+     "rows": [
+      "liter",
+      "km"
+     ],
+     "one": "liter",
+     "many": "liter",
+     "unit": "km",
+     "money": false,
+     "a": {
+      "n": 8,
+      "d": 1
+     },
+     "b": {
+      "n": 124,
+      "d": 1
+     },
+     "c": {
+      "n": 27,
+      "d": 1
+     }
+    },
+    "step": 2,
+    "values": {
+     "schatting": "meer",
+     "op1t": ": 8",
+     "op1b": ": 8",
+     "m": "15,5"
+    },
+    "responses": [
+     {
+      "stepId": "schatting",
+      "tries": [
+       {
+        "raw": {
+         "schatting": "meer"
+        },
+        "at": "2026-12-26T19:06:00.000Z",
+        "right": true
+       }
+      ],
+      "hintsUsed": 0,
+      "shown": false
+     },
+     {
+      "stepId": "naar-1",
+      "tries": [
+       {
+        "raw": {
+         "op1t": ": 8",
+         "op1b": ": 8",
+         "m": "15,5"
+        },
+        "at": "2026-12-26T19:07:00.000Z",
+        "right": true
+       }
+      ],
+      "hintsUsed": 0,
+      "shown": false
+     }
+    ]
+   }
+  }
+ ],
+ "shared": {
+  "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "name": "11111111-2222-4333-8444-555555555555.bin",
+  "file": "AfrjhinUGNa4F97AQUzLwCyBA/1686U3GI+0xwpXfNB/nxG/yyOS5hIHrk5i5fDIQdmGoTRbK8m8V71J32pHKE6Am9RaDaKXW8O3Z18cxbsq6MV0fX3CknPc1g/z5M+D2f5ggD7BL4hwgaaMnLUQcyndIHnXFOeznidZri7xjWdWnLmGq211SjITD6cwXQc0Jq8MRPc3m5Of2nWTixc4SiXjkyIvou3TO2tUqZ/z5Rze1pw6Pg3zKVMWY05zjKBDjp2iQ2XtSXyC6B59lqYPSZub+zsMjUQlIfXdvi9t3n8E9OOukgPiA8LLxVKjMcFz4/I33qxRtrKonYe1ha56AhEZqAXnuO8s8bzEsBdscTcUHKg+57KcLO2SpZicrwcanuFDeP+/B0lkADpdMeP1C7ciqDmwjmJLhcAlbJoYMm4iRMJ24VauIsSGMlwdu4e+1Tz5sBE1GN79mz/hILupEqaTS/1SGuIf2X9l3twF/d7nBZ/QMy20K29jNU0nBL4d3CVFIaD4wbvM6suECdDINRWP2ZP8Xc0kgaBqzf+8iFZxqyRu3jCII6JRr1Okf5N84VB/Asb07sFoIYdOTtQkvWUKRRXkx6Qn82VACYYTJJAxsur/DD1TBgkvUlyA0r8GxxDmFx47BfVmSSEoJuRZY/Dal/JFkHIMCTWUWjf/GuCNrgPPmpnZUVODKbsInGbBgFcKN8TRVOExL+Nvjt0pfXRNLruHtf/JGEtD28atGWfm6s2te7M3D0NXGXmoy4T/HKxcQfA0ExlucOCnK6qLkG8RSn0Jdq1ZUvaX+F0p0MsPmvmcDGtlM7bA0gkWQnKjoPsUhM/HZibJMcAuFv47qvPIFCst/aajtXdV1fMqIIO5XeJ9CrBg59//NXL77bgMGnr7aKaWjIbMlRF7kyLUkqX0TvPIYprblchfrrEOndzHjG81PR3UIt3MxCs+1vHhz2NOudLhRgbob3lgOEIys37g1EzK+8p4ig2Pqmy4vU9SIaWZnajeRZU0wCo8MIRxwUtxyUyAEvLAL1XgiSDdRlUONodSlXEHsabWAmbC7HGhyQXVUreDkv3vspPuH/3WskrmhB+VksnSEJqyZT/OcJW61vXBgVfZ5HYkdQ=="
+ }
+}

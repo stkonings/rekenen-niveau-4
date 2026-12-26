@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { q } from '../core/q';
 import type { AttemptRecord } from '../core/records';
 import { amount, answerOf, count, lines, numbers, type Level, type TableQuestion } from '../content/tables';
-import { responseOf, solution, stepsOf, type Feedback, type StepId } from '../learning/exercise';
+import { isChoice, responseOf, solution, stepsOf, written, type Feedback, type StepId } from '../learning/exercise';
 import { stepTitle } from './Exercise';
 import { BadIcon, HintIcon, OkIcon } from './icons';
 import { TableView } from './TableView';
@@ -16,14 +16,16 @@ export function sense(z: TableQuestion): string {
   return `${count(z, v.c)} is ${size}. Bij ${amount(z, answerOf(z, v.x))} en ${amount(z, v.b)} is dat ook zo. Het antwoord kan dus.`;
 }
 
-const LEVEL_TEXT: Record<Level, string> = { 1: 'Hierna bekijk je een voorbeeld.', 2: 'Hierna vul je zelf één vakje in.', 3: 'Hierna vul je zelf de hele tabel in.' };
+const LEVEL_TEXT: Record<Level, string> = { 1: 'Hierna bekijk je een voorbeeld.', 2: 'Hierna vul je zelf één vakje in.', 3: 'Hierna vul je zelf de hele tabel in.', 4: 'Hierna haal je de tabel zelf uit een tekst.' };
 
 export function Result({ record, last, nextLevel, final, onNext, onStop }: { record: AttemptRecord; last: Feedback | null; nextLevel: Level; final: boolean; onNext: () => void; onStop: () => void }) {
   const z = record.question, s = solution(z), l = lines(z), title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { scrollTo(0, 0); title.current?.focus({ preventScroll: true }); }, [record.id]);
   const example = z.level === 1, hinted = record.responses.some(r => r.hintsUsed >= 2), corrected = record.responses.some(r => r.tries.some(t => !t.right)), filled = record.responses.some(r => r.hintsUsed >= 3);
+  const typed = responseOf(record, 'opschrijven')?.tries.at(-1), unknown = typed?.kind === 'onbekend';
   const head = example ? ['Voorbeeld klaar', 'Zo gaat het elke keer: eerst naar 1, dan naar wat je zoekt.']
-    : record.result === 'goed' ? ['Klopt', `Je ging via 1 ${z.one}. ${z.level === 3 ? 'Beide rijen kregen steeds dezelfde stap.' : 'Het lege vak en de regel waren in één keer goed.'}`]
+    : unknown && record.result === 'deels' ? ['Vergelijk je berekening', 'De app herkent je berekening niet en kan hem dus niet nakijken. Leg hem naast de uitwerking hieronder.']
+    : record.result === 'goed' ? ['Klopt', z.level === 4 ? 'Je haalde de tabel zelf uit de tekst, en ook je berekening was in één keer goed.' : `Je ging via 1 ${z.one}. ${z.level === 3 ? 'Beide rijen kregen steeds dezelfde stap.' : 'Het lege vak en de regel waren in één keer goed.'}`]
     : record.result === 'deels' && filled ? ['Met hulp gedaan', 'De app heeft een stap voor je ingevuld. Hieronder zie je welke stap dat was.']
     : record.result === 'deels' ? [corrected ? 'Klopt, na een verbetering' : 'Klopt, met een hint', `Je aanpak via 1 ${z.one} is goed.${corrected ? ' Hieronder zie je wat je hebt verbeterd.' : hinted ? ' Hieronder zie je bij welke stap je een hint gebruikte.' : ''}`]
     : record.responses.some(r => r.shown) ? ['Deze stap komt terug', 'Hieronder staat de hele uitwerking. De volgende oefening heeft andere getallen.']
@@ -31,11 +33,12 @@ export function Result({ record, last, nextLevel, final, onNext, onStop }: { rec
   const change = nextLevel !== z.level && !final ? LEVEL_TEXT[nextLevel] : '';
   const status = (step: StepId) => {
     const r = responseOf(record, step), wrongTry = r?.tries.find(t => !t.right);
-    const first = wrongTry && step !== 'waarom' && step !== 'schatting' ? (wrongTry.wrong ?? []).map(f => wrongTry.raw[f]?.trim()).filter(Boolean).join(' en ') : '';
+    const first = wrongTry && !isChoice(step) && step !== 'opschrijven' ? (wrongTry.wrong ?? []).map(f => wrongTry.raw[f]?.trim()).filter(Boolean).join(' en ') : '';
     const before = first ? `Eerst typte je ${first}.` : '';
     if (!r) return null;
     if (r.shown) return { cls: 'no', icon: <BadIcon />, label: 'Voorgedaan', why: before };
     if (r.hintsUsed >= 3) return { cls: 'help', icon: <HintIcon />, label: 'Ingevuld door de app', why: before };
+    if (step === 'opschrijven' && unknown) return { cls: 'help', icon: <HintIcon />, label: 'Zelf vergelijken', why: '' };
     if (wrongTry) return { cls: 'yes', icon: <OkIcon />, label: 'Verbeterd', why: before };
     if (r.hintsUsed) return { cls: 'yes', icon: <HintIcon />, label: 'Goed met hint', why: '' };
     return { cls: 'yes', icon: <OkIcon />, label: 'In één keer goed', why: '' };
@@ -53,7 +56,8 @@ export function Result({ record, last, nextLevel, final, onNext, onStop }: { rec
       </section>
       <main className="points">
         <h2>Zo schrijf je het op</h2>
-        <ol className="lines exam">{[l.given, `${l.toOne.left} = ${l.toOne.sum} = ${l.toOne.result} ${z.unit}`, `${l.toAsked.left} = ${l.toAsked.sum} = ${l.toAsked.result} ${z.unit}`, l.answer].map(x => <li key={x}><Text>{x}</Text></li>)}</ol>
+        <ol className="lines exam">{written(z).map(x => <li key={x}><Text>{x}</Text></li>)}</ol>
+        {typed?.raw.werk && <><h2>Zo schreef jij het op</h2><ol className="lines exam">{typed.raw.werk.split('\n').filter(x => x.trim()).map((x, i) => <li key={i}><Text>{x}</Text></li>)}</ol></>}
         {!example && <><h2>Jouw stappen</h2>
           <ol>{stepsOf(z).map(step => { const r = status(step); return r && <li className="pt" key={step}><h3>{stepTitle(z, step)[0]}</h3>{r.why && <p className="why"><Text>{r.why}</Text></p>}<p className={`got ${r.cls}`}>{r.icon}{r.label}</p></li>; })}</ol></>}
         <div className="check"><h2>Kan dit antwoord?</h2><p><Text>{sense(z)}</Text></p></div>

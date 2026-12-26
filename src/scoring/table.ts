@@ -1,11 +1,11 @@
-import { Q, q, nl } from '../core/q';
+import { Q, q, nl, fromFraction } from '../core/q';
 import { readCell, readOperation, type Read, type Sign } from '../core/number';
 import { amount, answerOf, count, numbers, show, showMiddle, type TableQuestion } from '../content/tables';
 import { parseWorking, readings, type Seg, type Tok } from './parse';
 
 /** vorm: empty or unfinished, does not count as a try. komma: decimal point, a slip that does not use up a try.
- *  slip: right approach with a slip. aanpak: wrong approach. */
-export type Kind = 'vorm' | 'komma' | 'slip' | 'aanpak';
+ *  slip: right approach with a slip. aanpak: wrong approach. onbekend: the app cannot judge it, so it is never called wrong. */
+export type Kind = 'vorm' | 'komma' | 'slip' | 'aanpak' | 'onbekend';
 export interface Fault { field: string; code: string; kind: Kind; text: string }
 export interface Check { faults: Fault[]; tip?: string }
 
@@ -157,4 +157,30 @@ export function checkLine(question: TableQuestion, to: '1' | 'c', raw: string, f
   if (!back && is(b.mul(c))) return fault('verkeerde-kolom', 'aanpak', 'Vanuit welke kolom doe je keer? Begin bij de kolom van 1.');
   if (!back && is(m)) return fault('gestopt-bij-1', 'aanpak', `Dit hoort bij 1 ${question.one}. Deze regel gaat over ${count(question, c)}.`);
   return fault('andere-som', 'aanpak', `Deze som past niet bij je tabel. Kijk naar de pijl van ${back ? `${nl(a)} naar 1` : `1 naar ${nl(c)}`}.`);
+}
+
+/** Level 4: which two kinds of numbers go into the table? One kind in the text is not needed. */
+export function rowOptions(question: TableQuestion): { id: string; text: string }[] {
+  const [top, low] = question.rows, spare = question.spare!.label;
+  return [{ id: 'goed', text: `${top} en ${low}` }, { id: 'onder-overbodig', text: `${top} en ${spare}` }, { id: 'boven-overbodig', text: `${spare} en ${low}` }];
+}
+export function checkRows(question: TableQuestion, choice: string): Check {
+  if (choice === 'goed') return { faults: [] };
+  return { faults: [{ field: 'rijen', code: 'overbodige-rij', kind: 'slip', text: `Lees de vraag nog eens. Heb je ‘${question.spare!.label}’ nodig om het antwoord uit te rekenen?` }] };
+}
+
+/** Level 4: the numbers from the text in the empty table. */
+export function checkSetup(question: TableQuestion, raw: { a: string; b: string; c: string }): Check {
+  const v = numbers(question), spare = fromFraction(question.spare!.value), [top, low] = question.rows;
+  const faults = (['a', 'b', 'c'] as const).flatMap((field): Fault[] => {
+    const r = readCell(raw[field]), f = form(field, raw[field], r, v[field]);
+    if (f) return [f];
+    const x = (r as Extract<Read, { kind: 'ok' }>).value, fault = (code: string, kind: Kind, text: string): Fault[] => [{ field, code, kind, text }];
+    if (same(x, v[field])) return [];
+    if (same(x, spare)) return fault('overbodig-getal', 'aanpak', `${nl(x)} hoort bij ‘${question.spare!.label}’. Dat getal heb je voor deze vraag niet nodig.`);
+    if (field === 'b' ? same(x, v.a) || same(x, v.c) : same(x, v.b)) return fault('rijen-door-elkaar', 'aanpak', `Zet in elke rij één soort. Boven komt ‘${top}’, onder komt ‘${low}’.`);
+    if (field !== 'b' && (same(x, v.a) || same(x, v.c))) return fault('verkeerd-paar', 'aanpak', 'Kijk nog eens welke twee getallen in de tekst bij elkaar horen. Die zet je links onder elkaar. Rechts boven komt het getal waar je het antwoord bij zoekt.');
+    return fault('niet-in-tekst', 'slip', `${raw[field].trim()} staat niet in de tekst. Kijk nog eens goed naar de getallen.`);
+  });
+  return { faults };
 }

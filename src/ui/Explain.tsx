@@ -5,7 +5,7 @@ import { Text } from './Text';
 export function Explain({ onClose, back }: { onClose: () => void; back: string }) {
   const dialog = useRef<HTMLDialogElement>(null), [index, setIndex] = useState(0), [answer, setAnswer] = useState(false);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  const c = CONCEPTS[index], other = CONCEPTS[1 - index];
+  const c = CONCEPTS[index], following = (index + 1) % CONCEPTS.length;
   return (
     <dialog ref={dialog} aria-labelledby="uitleg" onClose={onClose}>
       <h2 id="uitleg">{c.title}</h2>
@@ -21,7 +21,7 @@ export function Explain({ onClose, back }: { onClose: () => void; back: string }
         : <button className="link under" onClick={() => setAnswer(true)}>Bekijk het antwoord</button>}
       <div className="go">
         <button className="btn" onClick={() => dialog.current?.close()}>{back}</button>
-        <button className="btn quiet" onClick={() => { setIndex(1 - index); setAnswer(false); dialog.current?.scrollTo(0, 0); }}>{other.title}</button>
+        <button className="btn quiet" onClick={() => { setIndex(following); setAnswer(false); dialog.current?.scrollTo(0, 0); }}>{CONCEPTS[following].title}</button>
       </div>
     </dialog>
   );

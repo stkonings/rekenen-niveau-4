@@ -7,7 +7,7 @@ import { Text } from './Text';
 import type { ShareState } from './useSharing';
 
 export type SaveState = 'goed' | 'mislukt' | 'uit';
-const LEVELS = { 1: 'je bekijkt een voorbeeld', 2: 'je vult één vakje in', 3: 'je vult de hele tabel in' };
+const LEVELS = { 1: 'je bekijkt een voorbeeld', 2: 'je vult één vakje in', 3: 'je vult de hele tabel in', 4: 'je haalt de tabel zelf uit een tekst' };
 /** What the start screen says about saving and sharing. Practising always goes on, so only a refused access is a warning. */
 const SHARED: Record<ShareState, [title: string, more: string]> = {
   uit: ['Je voortgang staat op dit apparaat', ''],

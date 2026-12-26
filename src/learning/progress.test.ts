@@ -14,15 +14,20 @@ const choice = (value: string): AppRecord => { n++; return { id: `k${n}`, schema
 describe('help level', () => {
   test('nothing yet: she still has to choose', () => expect(progress([]).level).toBeNull());
   test('the choice sets the start', () => { expect(progress([choice('1')]).level).toBe(1); expect(progress([choice('3')]).level).toBe(3); });
-  test('one example, one cell, whole table', () => {
+  test('one example, one cell, whole table, from the text', () => {
     const r = [choice('1'), attempt(1, 'goed')]; expect(progress(r).level).toBe(2);
     r.push(attempt(2, 'deels')); expect(progress(r).level).toBe(2);
     r.push(attempt(2, 'goed')); expect(progress(r).level).toBe(3);
     r.push(attempt(3, 'deels')); expect(progress(r).level).toBe(3);
     r.push(attempt(3, 'fout')); expect(progress(r).level).toBe(2);
+    r.push(attempt(2, 'goed'), attempt(3, 'goed')); expect(progress(r).level).toBe(4);
+    r.push(attempt(4, 'goed')); expect(progress(r).level).toBe(4);
+    r.push(attempt(4, 'deels')); expect(progress(r).level).toBe(4);
+    r.push(attempt(4, 'fout')); expect(progress(r).level).toBe(3);
+    r.push(attempt(3, 'fout')); expect(progress(r).level).toBe(2);
     r.push(attempt(2, 'fout')); expect(progress(r).level).toBe(2);
   });
-  test('an extra example does not lower the level', () => expect(progress([choice('3'), attempt(3, 'goed'), attempt(1, 'goed')]).level).toBe(3));
+  test('an extra example does not lower the level', () => { expect(progress([choice('3'), attempt(3, 'deels'), attempt(1, 'goed')]).level).toBe(3); expect(progress([choice('3'), attempt(3, 'goed'), attempt(1, 'goed')]).level).toBe(4); });
   test('the empty cell alternates: first the last cell, then the middle one', () => {
     const r = [choice('1'), attempt(1, 'goed')]; expect(progress(r).next.hide).toBe('eind');
     r.push(attempt(2, 'fout')); expect(progress(r).next.hide).toBe('tussen');
@@ -31,13 +36,14 @@ describe('help level', () => {
     const r = [choice('3'), attempt(3, 'goed')]; expect(progress(r).next.endless).toBe(false);
     r.push(attempt(3, 'goed')); expect(progress(r).next.endless).toBe(true);
     r.push(attempt(3, 'goed', {}, true)); expect(progress(r).next.endless).toBe(false);
-    r.push(attempt(3, 'goed')); expect(progress(r).next.endless).toBe(true);
+    r.push(attempt(4, 'goed')); expect(progress(r).next.endless).toBe(true);
+    r.push(attempt(4, 'goed', {}, true)); expect(progress(r).next.endless).toBe(false);
   });
 });
 
 test('order and duplicates do not matter: 300 random merges of three devices', () => {
   const all: AppRecord[] = [choice('1')];
-  for (let i = 0; i < 25; i++) all.push(attempt(([1, 2, 3] as const)[i % 3], (['goed', 'deels', 'fout'] as const)[(i * 7) % 3], { deviceId: `d${i % 3}`, sessionId: `s${i % 6}` }));
+  for (let i = 0; i < 25; i++) all.push(attempt(([1, 2, 3, 4] as const)[i % 4], (['goed', 'deels', 'fout'] as const)[(i * 7) % 3], { deviceId: `d${i % 3}`, sessionId: `s${i % 6}` }));
   const want = JSON.stringify(progress(all));
   let s = 11; const r = (k: number) => { s = (s * 48271) % 2147483647; return s % k; };
   for (let i = 0; i < 300; i++) {
@@ -53,7 +59,8 @@ test('the next question is repeatable and avoids the last five situations', () =
     const p = progress(r), z = nextQuestion(p, 1000 + i);
     expect(nextQuestion(p, 1000 + i)).toEqual(z);
     if (!z.endless) expect(p.attempts.slice(-5).map(a => a.question.contextId)).not.toContain(z.contextId);
-    r.push(attempt(3, 'goed', { question: z }));
+    expect(z.level).toBe(i ? 4 : 3);
+    r.push(attempt(z.level, 'goed', { question: z }));
   }
 });
 
@@ -68,6 +75,7 @@ test('week and session facts', () => {
   expect(thisWeek(p, now)).toEqual({ sessions: 2, exercises: 2 });
   expect(inSession(p, 'b')).toHaveLength(2);
   expect(sessionFact(progress([r[0]]), 'a')).toContain('voor het eerst');
+  expect(sessionFact(progress([...r, attempt(4, 'goed', { sessionId: 'c' })]), 'c')).toContain('uit een tekst');
   expect(sessionFact(p, 'b')).toBe('Bij 2 van de 2 oefeningen was elke stap in één keer goed.');
   for (const s of ['a', 'b', 'leeg']) expect(sessionFact(p, s)).not.toMatch(/undefined|NaN|!/);
 });

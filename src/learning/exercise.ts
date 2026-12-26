@@ -1,11 +1,12 @@
 import { nl } from '../core/q';
 import type { AttemptRecord, Response, Result } from '../core/records';
-import { amount, answerOf, count, lines, numbers, show, showMiddle, type TableQuestion } from '../content/tables';
-import { checkAnswer, checkArrows, checkGap, checkLine, checkMiddle, checkMoreOrLess, checkWhy, type Check, type Fault } from '../scoring/table';
+import { amount, answerOf, count, lines, numbers, show, showMiddle, type Level, type TableQuestion } from '../content/tables';
+import { checkAnswer, checkArrows, checkGap, checkLine, checkMiddle, checkMoreOrLess, checkRows, checkSetup, checkWhy, type Check, type Fault } from '../scoring/table';
+import { checkWorking } from '../scoring/working';
 
 /** One exercise, step by step. No screen code: every function takes a draft and returns a new one. */
-export type StepId = 'waarom' | 'kijk-naar-1' | 'kijk-verder' | 'vak' | 'gat' | 'schatting' | 'naar-1' | 'verder' | 'regels';
-export type Field = 'waarom' | 'schatting' | 'op1t' | 'op1b' | 'm' | 'op2t' | 'op2b' | 'x' | 'gat' | 'regel1' | 'regel2';
+export type StepId = 'waarom' | 'kijk-naar-1' | 'kijk-verder' | 'vak' | 'gat' | 'schatting' | 'naar-1' | 'verder' | 'regels' | 'rijen' | 'opzetten' | 'opschrijven';
+export type Field = 'waarom' | 'schatting' | 'op1t' | 'op1b' | 'm' | 'op2t' | 'op2b' | 'x' | 'gat' | 'regel1' | 'regel2' | 'rijen' | 'a' | 'b' | 'c' | 'werk';
 export type Values = Partial<Record<Field, string>>;
 export interface Draft {
   id: string; sessionId: string; startedAt: string; question: TableQuestion;
@@ -15,11 +16,16 @@ export interface Feedback { type: 'goed' | 'fout' | 'hint' | 'voorgedaan'; title
 export interface Outcome { draft: Draft; feedback: Feedback | null; wrong: Field[]; at?: Field }
 
 export const SCORER_VERSION = 1;
-const STEPS: Record<1 | 2 | 3, StepId[]> = {
+const STEPS: Record<Level, StepId[]> = {
   1: ['waarom', 'kijk-naar-1', 'kijk-verder'],
   2: ['vak', 'gat'],
   3: ['schatting', 'naar-1', 'verder', 'regels'],
+  4: ['rijen', 'opzetten', 'naar-1', 'verder', 'opschrijven'],
 };
+/** Steps with one tap: she chooses, and there is nothing to type or to fill in for her. */
+export const isChoice = (step: StepId | undefined) => step === 'waarom' || step === 'schatting' || step === 'rijen';
+/** At level 4 the arrows may stay empty, as on paper. What she does write there is checked. */
+export const isOptional = (question: TableQuestion, f: Field) => question.level === 4 && f.startsWith('op');
 export const stepsOf = (question: TableQuestion) => STEPS[question.level];
 export const stepOf = (d: Draft): StepId | undefined => stepsOf(d.question)[d.step];
 export const isDone = (d: Draft) => d.step >= stepsOf(d.question).length;
@@ -35,8 +41,17 @@ export function fieldsOf(question: TableQuestion, step: StepId | undefined): Fie
     case 'naar-1': return ['op1t', 'op1b', 'm'];
     case 'verder': return ['op2t', 'op2b', 'x'];
     case 'regels': return ['regel1', 'regel2'];
+    case 'rijen': return ['rijen'];
+    case 'opzetten': return ['a', 'b', 'c'];
+    case 'opschrijven': return ['werk'];
     default: return [];
   }
+}
+
+/** The whole calculation in four lines, as the app teaches it. */
+export function written(question: TableQuestion): string[] {
+  const l = lines(question), line = (x: typeof l.toOne) => `${x.left} = ${x.sum} = ${x.result} ${question.unit}`;
+  return [l.given, line(l.toOne), line(l.toAsked), l.answer];
 }
 
 /** The right content of every field, written as the app teaches it. */
@@ -48,20 +63,25 @@ export function solution(question: TableQuestion): Record<Field, string> {
     op2t: `x ${nl(v.c)}`, op2b: `x ${nl(v.c)}`, x: show(answerOf(question, v.x), question.money),
     gat: nl(question.hide === 'tussen' ? v.a : v.c),
     regel1: `${l.toOne.sum} = ${l.toOne.result}`, regel2: `${l.toAsked.sum} = ${l.toAsked.result}`,
+    rijen: 'goed', a: nl(v.a), b: show(v.b, question.money), c: nl(v.c), werk: written(question).join('\n'),
   };
 }
 
 function checkStep(d: Draft): Check {
   const { question: z, values: v } = d, get = (f: Field) => v[f] ?? '';
   const join = (...checks: Check[]): Check => ({ faults: checks.flatMap(c => c.faults), tip: checks.find(c => c.tip)?.tip });
+  const arrows = (c: Check): Check => (z.level === 4 ? { ...c, faults: c.faults.filter(f => f.code !== 'leeg') } : c);
   switch (stepOf(d)) {
     case 'waarom': return checkWhy(z, get('waarom'));
     case 'schatting': return checkMoreOrLess(z, get('schatting'));
     case 'vak': return z.hide === 'tussen' ? checkMiddle(z, get('m')) : checkAnswer(z, get('x'));
     case 'gat': return checkGap(z, get('gat'));
-    case 'naar-1': return join(checkArrows(z, '1', get('op1t'), get('op1b'), ['op1t', 'op1b']), checkMiddle(z, get('m')));
-    case 'verder': return join(checkArrows(z, 'c', get('op2t'), get('op2b'), ['op2t', 'op2b']), checkAnswer(z, get('x'), responseOf(d, 'naar-1')?.tries.find(t => t.right)?.raw.m ?? ''));
+    case 'naar-1': return join(arrows(checkArrows(z, '1', get('op1t'), get('op1b'), ['op1t', 'op1b'])), checkMiddle(z, get('m')));
+    case 'verder': return join(arrows(checkArrows(z, 'c', get('op2t'), get('op2b'), ['op2t', 'op2b'])), checkAnswer(z, get('x'), responseOf(d, 'naar-1')?.tries.find(t => t.right)?.raw.m ?? ''));
     case 'regels': return join(checkLine(z, '1', get('regel1'), 'regel1'), checkLine(z, 'c', get('regel2'), 'regel2'));
+    case 'rijen': return checkRows(z, get('rijen'));
+    case 'opzetten': return checkSetup(z, { a: get('a'), b: get('b'), c: get('c') });
+    case 'opschrijven': return checkWorking(z, get('werk'));
     default: return { faults: [] };
   }
 }
@@ -81,6 +101,8 @@ function praise(z: TableQuestion, step: StepId): Feedback | null {
     case 'naar-1': return { type: 'goed', title: 'Klopt', text: `Bij 1 ${z.one} hoort ${s.m} ${z.unit}.` };
     case 'verder': return { type: 'goed', title: 'Klopt, de tabel is af', text: 'Schrijf nu op wat je op je rekenmachine typte.' };
     case 'vak': return { type: 'goed', title: 'Klopt, de tabel is af', text: 'Zo schrijf je het op. Er mist nog één getal.' };
+    case 'rijen': return { type: 'goed', title: 'Klopt', text: `Het getal bij ‘${z.spare!.label}’ heb je niet nodig.` };
+    case 'opzetten': return { type: 'goed', title: 'Klopt, de tabel staat klaar', text: `${amount(z, v.b)} hoort bij ${count(z, v.a)}. Rechts staat wat je zoekt.` };
     default: return null;
   }
 }
@@ -97,9 +119,12 @@ function explainShown(z: TableQuestion, step: StepId, fault: Fault, values: Valu
     vak: z.hide === 'tussen' ? `De som is ${l.toOne.sum} = ${s.m}.` : `De som is ${l.toAsked.sum} = ${s.x}.`,
     gat: `Hier hoort ${s.gat}, het getal op de pijl.`,
     regels: `De regels zijn ${s.regel1} en ${s.regel2}.`,
+    rijen: `De vraag gaat over ‘${z.rows[0]}’ en ‘${z.rows[1]}’. Die twee zet je in de tabel.`,
+    opzetten: `${amount(z, v.b)} hoort bij ${count(z, v.a)}. Die twee staan links onder elkaar. Rechts boven staat ${nl(v.c)}, want daar gaat de vraag over.`,
+    opschrijven: `Je schrijft ${s.regel1} en op de volgende regel ${s.regel2}.`,
     'kijk-naar-1': '', 'kijk-verder': '',
   }[step];
-  const typed = step === 'waarom' || step === 'schatting' || !hers ? '' : ` Jij had: ${hers}.`;
+  const typed = isChoice(step) || step === 'opschrijven' || !hers ? '' : ` Jij had: ${hers}.`;
   return { type: 'voorgedaan', title: 'Zo gaat deze stap', text: `${text}${typed} ${fault.kind === 'aanpak' ? fault.text : ''}`.trim() };
 }
 
@@ -111,13 +136,21 @@ export function check(d: Draft, now: string): Outcome {
   const { faults, tip } = checkStep(d);
   if (!faults.length) {
     const responses = respond(d, step, r => ({ ...r, tries: [...r.tries, { raw, at: now, right: true }] }));
-    const good = praise(d.question, step), feedback = tip ? { type: 'goed' as const, title: good?.title ?? 'Klopt', text: `${tip}${step === 'regels' ? '' : ` ${good?.text ?? ''}`}`.trim() } : good;
+    const good = praise(d.question, step), feedback = tip ? { type: 'goed' as const, title: good?.title ?? 'Klopt', text: `${tip}${step === 'regels' || step === 'opschrijven' ? '' : ` ${good?.text ?? ''}`}`.trim() } : good;
     // A middle step that does not end is written out in the table, so that she does not go on with a rounded number. The record keeps what she typed.
     const values = d.question.endless && fields.includes('m') ? { ...d.values, m: solution(d.question).m } : d.values;
     return { draft: { ...d, step: d.step + 1, values, responses }, feedback, wrong: [] };
   }
   const first = faults.find(f => f.kind !== 'vorm') ?? faults[0], wrong = faults.map(f => f.field as Field);
   if (first.kind === 'vorm') return { draft: d, feedback: { type: 'fout', title: 'Nog niet af', text: faults[0].text }, wrong, at: faults[0].field as Field };
+
+  // The app cannot judge this. She looks at it once more; after that she compares it with the model answer herself.
+  if (first.kind === 'onbekend') {
+    const again = responseOf(d, step)?.tries.some(t => t.kind === 'onbekend') ?? false;
+    const responses = respond(d, step, r => ({ ...r, tries: [...r.tries, { raw, at: now, right: false, code: first.code, kind: first.kind }] }));
+    if (!again) return { draft: { ...d, responses }, feedback: { type: 'hint', title: 'Kijk nog eens', text: first.text }, wrong: [], at: first.field as Field };
+    return { draft: { ...d, step: d.step + 1, responses }, feedback: null, wrong: [] };
+  }
 
   // The most serious fault decides the result; the first one is explained.
   const kind = faults.some(f => f.kind === 'aanpak') ? 'aanpak' : faults.some(f => f.kind === 'slip') ? 'slip' : 'komma';
@@ -140,6 +173,9 @@ export function hintsFor(z: TableQuestion, step: StepId | undefined): string[] {
     case 'verder': return [`Hoe kom je van 1 naar ${c}?`, `Doe boven en onder keer ${c}. Onder reken je dus ${l.toAsked.sum}.`];
     case 'vak': return ['Kijk naar de onderste pijl die bij het lege vak uitkomt. Welke som hoort daarbij?', `Reken ${z.hide === 'tussen' ? l.toOne.sum : l.toAsked.sum} uit op je rekenmachine.`];
     case 'gat': return [z.hide === 'tussen' ? `Kijk naar de pijl van ${a} naar 1.` : `Kijk naar de pijl van 1 naar ${c}.`, 'Het getal op de pijl hoort ook in de regel.'];
+    case 'rijen': return ['Lees de vraag, de laatste zin van de tekst. Wat weet je al, en wat wil je weten?'];
+    case 'opzetten': return ['Zoek eerst de twee getallen die bij elkaar horen. Die zet je links onder elkaar.', `${count(z, v.a)} en ${amount(z, v.b)} horen bij elkaar. Rechts boven zet je ${c}, want daar gaat de vraag over.`];
+    case 'opschrijven': return [`Je berekening heeft twee stappen: eerst naar 1, dan naar ${count(z, v.c)}. Zet elke stap op een eigen regel.`, 'Voorbeeld met andere getallen: 3 kaartjes kosten € 25,50. Hoeveel kosten 5 kaartjes? Regel 1: 25,50 : 3 = 8,50. Regel 2: 8,50 x 5 = 42,50.'];
     case 'regels': return ['Elke pijl in je tabel is een regel. Kijk naar de onderste rij.', 'Voorbeeld met andere getallen: 3 kaartjes = 25,50 euro. Dan is 1 kaartje = 25,50 : 3 = 8,50.'];
     default: return [];
   }
@@ -148,13 +184,13 @@ export function hintsFor(z: TableQuestion, step: StepId | undefined): string[] {
 export function hint(d: Draft): Outcome {
   const step = stepOf(d), list = hintsFor(d.question, step);
   if (!step || !list.length) return { draft: d, feedback: null, wrong: [] };
-  const used = responseOf(d, step)?.hintsUsed ?? 0, fill = used >= list.length && step !== 'waarom' && step !== 'schatting', number = Math.min(used + 1, fill ? 3 : list.length);
+  const used = responseOf(d, step)?.hintsUsed ?? 0, fill = used >= list.length && !isChoice(step), number = Math.min(used + 1, fill ? 3 : list.length);
   const responses = respond(d, step, r => ({ ...r, hintsUsed: Math.max(r.hintsUsed, number) }));
   if (!fill) return { draft: { ...d, responses }, feedback: { type: 'hint', title: list.length > 1 ? `Hint ${number} van ${list.length}` : 'Hint', text: list[number - 1] }, wrong: [] };
   const s = solution(d.question), values = { ...d.values, ...Object.fromEntries(fieldsOf(d.question, step).map(f => [f, s[f]])) };
   return { draft: { ...d, values, responses }, feedback: { type: 'hint', title: 'Ingevuld', text: 'De stap staat er nu. Loop hem na en kies dan Controleer.' }, wrong: [] };
 }
-export const hintFills = (d: Draft) => { const s = stepOf(d), n = hintsFor(d.question, s).length; return n > 1 && s !== 'schatting' && (responseOf(d, s)?.hintsUsed ?? 0) >= n; };
+export const hintFills = (d: Draft) => { const s = stepOf(d), n = hintsFor(d.question, s).length; return n > 1 && !isChoice(s) && (responseOf(d, s)?.hintsUsed ?? 0) >= n; };
 
 /** Right: every step right first time, with at most hint 1. Wrong: wrong approach, or the solution was shown. Otherwise partly right. */
 export function resultOf(responses: Response[]): Result {
