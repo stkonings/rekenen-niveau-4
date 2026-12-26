@@ -33,7 +33,7 @@ Requires Node 20. Run `npm install` once.
 
 Each finished exercise is one record that is never changed. Progress is calculated from all records, so their order and duplicates do not matter. `src/core/saved-v1.json` holds progress as the first version saved it; the tests check that every later version can still read it. The records are saved in the browser on that device.
 
-Devices can share their progress. Each device then writes one encrypted file to a private repository and reads the files of the others, after every exercise and when the app opens. A device needs the *koppelcode* for this: an access key for that one repository, and the key that encrypts the files. The code is stored in the browser and is never part of this repository. An unfinished exercise is not shared, and the single HTML file cannot share.
+Devices can share their progress. Each device then writes one encrypted file to a private repository and reads the files of the others, after every exercise and when the app opens. A device needs the *koppelcode* for this: an access key for that one repository, and the key that encrypts the files. A linked device can show the code as a QR code with a link; the other device scans it with its camera and asks before it links. The code stands after the `#` of that link, so it is not sent to the web server. It is stored in the browser and is never part of this repository. An unfinished exercise is not shared, and the single HTML file cannot share.
 
 ## Publishing
 

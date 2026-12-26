@@ -111,6 +111,17 @@ test('she can choose what to practise once she has started, and sees where she i
   expect(text(renderToStaticMarkup(<Levels now={3} open={1} onPick={nothing} onBack={nothing} />))).toContain('Je bent nog bezig met ‘Voorbeeld bekijken’');
 });
 
+test('linking with a QR code: she is asked first, and the code itself is never on the page', () => {
+  const code = (key: string) => `rekenen4.github_pat_${'a'.repeat(30)}.${key.repeat(43)}`, own = code('b'), other = code('c');
+  const page = (o: { offer?: string | null; empty?: boolean; state?: ShareState }) => text(renderToStaticMarkup(<Share offer={o.offer} empty={o.empty} state={o.state ?? 'uit'} code={() => own} onConnect={async () => null} onSync={nothing} onStop={async () => {}} onBack={nothing} />));
+  const ask = page({ offer: other, empty: false }); expect(ask).toContain('Dit apparaat koppelen?'); expect(ask).toContain('blijft bewaard'); expect(ask).not.toContain('github_pat'); expect(ask).not.toContain('nog niet geoefend');
+  expect(page({ offer: other, empty: true })).toContain('Hier heb je nog niet geoefend');
+  expect(page({ offer: own, state: 'goed' })).toContain('Delen staat aan');      // the code of this device itself
+  expect(page({ offer: own, state: 'toegang' })).toContain('koppelen?'); expect(page({ offer: other, state: 'goed' })).toContain('koppelen?');
+  expect(page({})).toContain('richt hem op de QR-code'); expect(page({ state: 'goed' })).toContain('Laat de QR-code zien'); expect(page({ state: 'toegang' })).not.toContain('Laat de QR-code zien');
+  const cut = page({ offer: other.slice(0, -4) }); expect(cut).toContain('niet compleet'); expect(cut).toContain('Sluiten'); expect(cut).not.toContain('Koppelen');
+});
+
 test('sharing: each state says what is true, and only a refused access is a warning', () => {
   const p = progress([]), base = { progress: p, draft: null, done: 0, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onLevel: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing, save: 'goed' as const };
   const page = (state: ShareState) => renderToStaticMarkup(<Share state={state} code={() => 'geheim'} onConnect={async () => null} onSync={nothing} onStop={async () => {}} onBack={nothing} />);

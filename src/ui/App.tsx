@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isQuestion, isResponses, readRecords, type AppRecord, type AttemptRecord } from '../core/records';
 import type { Level } from '../content/tables';
 import { finish, isDone, newDraft, type Draft, type Feedback } from '../learning/exercise';
+import { codeInLink } from '../core/pairing';
 import { inSession, nextQuestion, progress, LEVEL_SETTING, sessionFact, SESSION_SIZE, START_SETTING } from '../learning/progress';
 import { newId, openStore, type Session, type Store } from '../storage/store';
 import { Exercise } from './Exercise';
@@ -42,6 +43,7 @@ export function App() {
   const saving = useSaving(), { store, write } = saving;
   const [screen, setScreen] = useState<Screen>({ name: 'laden' }), [records, setRecords] = useState<AppRecord[]>([]), [notes, setNotes] = useState({ newer: 0, unreadable: 0 });
   const [draft, setDraft] = useState<Draft | null>(null), [session, setSession] = useState<Session | null>(null), [explain, setExplain] = useState(false);
+  const [offer, setOffer] = useState<string | null>(null), offered = useRef(false);      // the code from a scanned QR code; nothing happens until she agrees
   const deviceId = useRef('');
   const p = useMemo(() => progress(records), [records]);
   /** Records from her other devices. If they show where she is, she no longer has to choose how to begin. */
@@ -62,11 +64,21 @@ export function App() {
       setSession(isSession(s.session) ? s.session : null);
       // A draft whose record is already there was finished; it must not come back.
       setDraft(isDraft(s.draft) && !read.records.some(r => r.id === (s.draft as Draft).id) ? s.draft : null);
-      setScreen({ name: 'begin' });
+      setScreen(offered.current ? { name: 'delen' } : { name: 'begin' });
       restore(s.share);
       void navigator.storage?.persist?.().catch(() => false);                      // ask the browser not to clear this by itself
     } catch { store.current = null; setScreen({ name: 'leesfout' }); }
   }, [store]);
+  useEffect(() => {
+    const read = () => {
+      const code = codeInLink(location.hash);
+      if (code === null) return;
+      history.replaceState(null, '', location.pathname + location.search);         // the code does not stay in the address bar
+      if (!CAN_SHARE) return;
+      offered.current = true; setOffer(code); setScreen(s => (s.name === 'laden' || s.name === 'leesfout' ? s : { name: 'delen' }));
+    };
+    read(); addEventListener('hashchange', read); return () => removeEventListener('hashchange', read);
+  }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {                                                               // do not lose work that is only in memory
     const warn = (e: BeforeUnloadEvent) => { if (saving.state === 'mislukt') e.preventDefault(); };
@@ -101,6 +113,7 @@ export function App() {
     setScreen({ name: 'klaar', record, last });
   };
   const home = () => setScreen({ name: 'begin' });
+  const answered = () => { offered.current = false; setOffer(null); };
   // In the installed app the bar of the phone takes the colour of the screen.
   const top = screen.name === 'oefening' && draft ? tint(draft.question.contextId) : screen.name === 'klaar' ? tint(screen.record.question.contextId) : screen.name === 'begin' || screen.name === 'einde' ? '#0f5163' : tint('');
   useEffect(() => { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top); }, [top]);
@@ -114,7 +127,7 @@ export function App() {
     );
     case 'keuze': view = <Choice onPick={pick} onBack={home} />; break;
     case 'niveau': view = <Levels now={p.level} open={draft?.question.level} onPick={pickLevel} onBack={home} />; break;
-    case 'delen': view = <Share state={sharing.state} code={sharing.code} onConnect={sharing.connect} onSync={() => void sync()} onStop={sharing.stop} onBack={home} />; break;
+    case 'delen': view = <Share offer={offer} onAnswer={answered} empty={!p.attempts.length} state={sharing.state} code={sharing.code} onConnect={sharing.connect} onSync={() => void sync()} onStop={sharing.stop} onBack={() => { answered(); home(); }} />; break;
     case 'oefening': view = draft && <Exercise key={draft.id} draft={draft} place={`Oefening ${Math.min(done + 1, SESSION_SIZE)} van ${SESSION_SIZE}`} done={done} onChange={keep} onDone={complete} onStop={home} onExplain={() => setExplain(true)} covered={explain} />; break;
     case 'klaar': view = <Result record={screen.record} last={screen.last} nextLevel={p.level ?? 1} final={done >= SESSION_SIZE} onNext={() => (done >= SESSION_SIZE ? setScreen({ name: 'einde' }) : start())} onStop={home} />; break;
     case 'einde': view = <End fact={sessionFact(p, session?.id ?? '')} count={done} seen={seen} save={saving.state} share={sharing.state} onHome={home} onMore={() => start()} onRetry={() => void saving.flush()} />; break;
