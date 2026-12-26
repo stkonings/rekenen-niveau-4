@@ -24,14 +24,16 @@ Requires Node 20. Run `npm install` once.
 | `src/content` | The situations, the question generator and the explanations |
 | `src/scoring` | Checks a cell, an arrow or a typed line and names the mistake |
 | `src/learning` | The steps of an exercise, the hints, and progress as a replay of all records |
-| `src/storage` | Saves in the browser (IndexedDB) |
+| `src/storage` | Saves in the browser (IndexedDB), and exchanges encrypted progress between devices |
 | `src/ui` | The screens |
 
 `src/core`, `src/content`, `src/scoring` and `src/learning` contain no screen or browser code.
 
 ## Progress
 
-Each finished exercise is one record that is never changed. Progress is calculated from all records, so their order and duplicates do not matter. The records stay in the browser on that device: clearing browser data deletes them, and devices do not share them yet.
+Each finished exercise is one record that is never changed. Progress is calculated from all records, so their order and duplicates do not matter. The records are saved in the browser on that device.
+
+Devices can share their progress. Each device then writes one encrypted file to a private repository and reads the files of the others, after every exercise and when the app opens. A device needs the *koppelcode* for this: an access key for that one repository, and the key that encrypts the files. The code is stored in the browser and is never part of this repository. An unfinished exercise is not shared, and the single HTML file cannot share.
 
 ## Publishing
 

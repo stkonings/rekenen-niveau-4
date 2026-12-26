@@ -70,6 +70,7 @@ button { touch-action: manipulation; cursor: pointer; }
 .start .count { align-self: center; color: var(--ink-soft); font-size: 16px; }
 .start .go { margin-top: 14px; }
 .start .more { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 10px; }
+.start .share { margin-top: 4px; padding-left: 34px; }
 .btn.big { min-height: 56px; min-width: 150px; font-size: 19px; }
 .sync { display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; font-size: 16px; line-height: 1.4; }
 .sync svg { width: 24px; height: 24px; color: var(--ok); }
@@ -168,6 +169,17 @@ button { touch-action: manipulation; cursor: pointer; }
 .page .option { width: 100%; display: grid; gap: 2px; font-weight: 400; color: var(--ink); }
 .page .option b { font-weight: 650; font-size: 19px; color: var(--main); }
 .page .note { margin-top: 0; }
+.page h1:focus { outline: 0; }
+.page h2 { font-size: 20px; margin-top: 14px; }
+.page form { display: grid; gap: 10px; justify-items: start; width: 100%; }
+.page label { font-weight: 650; }
+.page textarea { width: 100%; padding: 10px 12px; border: 2px solid var(--line); border-radius: 8px; background: #fff; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; resize: vertical; }
+.page textarea[aria-invalid="true"] { border-color: var(--bad); }
+.page .wrong { display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; font-size: 16px; line-height: 1.4; }
+.page .wrong svg { width: 24px; height: 24px; color: var(--bad); }
+.page .ask-stop { display: grid; gap: 12px; justify-items: start; width: 100%; padding: 14px 16px; border-radius: 10px; background: #fff; }
+.page .ask-stop .go { margin-top: 0; }
+.btn:disabled, .link:disabled { opacity: .55; cursor: default; }
 
 /* ---------- dock: feedback, keys, actions ---------- */
 .dock { grid-area: dock; background: var(--dock); border-top: 1px solid var(--read-line); padding: 8px 12px max(10px, env(safe-area-inset-bottom)); }

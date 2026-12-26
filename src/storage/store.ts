@@ -1,9 +1,10 @@
 import type { AppRecord, AttemptRecord } from '../core/records';
 import type { Draft } from '../learning/exercise';
+import type { Shared } from './share';
 
 /** Progress on this device, in the browser database. Records are only added, never changed or overwritten.
  *  A failed read therefore cannot erase anything: nothing is written back as a whole. */
-export interface Stored { records: unknown[]; draft: unknown; session: unknown; deviceId: string }
+export interface Stored { records: unknown[]; draft: unknown; session: unknown; share: unknown; deviceId: string }
 export interface Session { id: string; startedAt: string }
 export interface Store {
   load(): Promise<Stored>;
@@ -11,6 +12,8 @@ export interface Store {
   saveDraft(draft: Draft): Promise<void>;
   finish(record: AttemptRecord): Promise<void>;       // adds the record and removes the draft, both or neither
   saveSession(session: Session): Promise<void>;
+  addAll(records: unknown[]): Promise<unknown[]>;     // from other devices; returns the ones that were new here
+  saveShare(share: Shared | null): Promise<void>;     // null: this device stops sharing
 }
 
 /** randomUUID only exists on a secure page; an address in the home network is not one. */
@@ -47,14 +50,20 @@ export async function openStore(): Promise<Store> {
   return {
     async load() {
       const t = db.transaction(['records', 'local']), local = t.objectStore('local');
-      const [records, draft, session, id] = await Promise.all([done(t.objectStore('records').getAll()), done(local.get('draft')), done(local.get('session')), done(local.get('deviceId'))]);
+      const [records, draft, session, share, id] = await Promise.all([done(t.objectStore('records').getAll()), done(local.get('draft')), done(local.get('session')), done(local.get('share')), done(local.get('deviceId'))]);
       const deviceId = typeof id === 'string' ? id : newId();
       if (deviceId !== id) await write((_, l) => { l.put(deviceId, 'deviceId'); });
-      return { records, draft, session, deviceId };
+      return { records, draft, session, share, deviceId };
     },
     add: record => write(records => addTo(records, record)),
     saveDraft: draft => write((_, local) => { local.put(draft, 'draft'); }),
     finish: record => write((records, local) => { addTo(records, record); local.delete('draft'); }),
     saveSession: session => write((_, local) => { local.put(session, 'session'); }),
+    async addAll(records) {
+      const added: unknown[] = [], usable = [...new Map(records.filter((r): r is AppRecord => typeof (r as AppRecord | null)?.id === 'string').map(r => [r.id, r])).values()];
+      if (usable.length) await write(all => { for (const r of usable) { const known = all.getKey(r.id); known.onsuccess = () => { if (known.result === undefined) { all.add(r); added.push(r); } }; } });
+      return added;
+    },
+    saveShare: share => write((_, local) => { if (share) local.put(share, 'share'); else local.delete('share'); }),
   };
 }

@@ -19,7 +19,7 @@ const singleFile = (): Plugin => ({
     script = script.trim().replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
     const hash = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script)))));
     html = html.replace(/\s*<script type="module"[^>]*><\/script>/, '').replace(/\s*<link rel="stylesheet"[^>]*>/, '')
-      .replace("script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'", `script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:`)
+      .replace("script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://api.github.com", `script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:`)
       .replace('</head>', () => `<style>${style}</style>\n  </head>`)
       .replace('</body>', () => `<script type="module">${script}</script>\n  </body>`);
     page.source = html; page.fileName = 'rekenen-niveau-4.html';

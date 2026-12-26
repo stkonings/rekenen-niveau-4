@@ -6,8 +6,10 @@ import { CONCEPTS } from '../content/concepts';
 import { check, fieldsOf, finish, hint, isDone, newDraft, next, solution, stepOf, type Draft } from '../learning/exercise';
 import { progress } from '../learning/progress';
 import { Exercise } from './Exercise';
-import { Home } from './Home';
+import { End, Home } from './Home';
 import { Result, sense } from './Result';
+import { Share } from './Share';
+import type { ShareState } from './useSharing';
 
 vi.mock('react', async load => { const r = await load<typeof import('react')>(); return { ...r, useLayoutEffect: r.useEffect }; });
 const T = '2027-01-05T10:00:00.000Z', nothing = () => {};
@@ -51,10 +53,22 @@ test('a step filled in by the app is not called right', () => {
 });
 
 test('home screen in each state', () => {
-  const p = progress([]), base = { progress: p, draft: null, done: 0, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing };
+  const p = progress([]), base = { progress: p, draft: null, done: 0, share: 'uit' as ShareState, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing };
   expect(renderToStaticMarkup(<Home {...base} save="goed" />)).toContain('Nieuw');
   expect(renderToStaticMarkup(<Home {...base} save="mislukt" />)).toContain('Bewaren lukt nu niet');
   expect(renderToStaticMarkup(<Home {...base} save="goed" notes={{ newer: 0, unreadable: 1 }} />)).toContain('Er is niets gewist');
+});
+
+test('sharing: each state says what is true, and only a refused access is a warning', () => {
+  const p = progress([]), base = { progress: p, draft: null, done: 0, notes: { newer: 0, unreadable: 0 }, now: new Date(T), onStart: nothing, onExample: nothing, onExplain: nothing, onRetry: nothing, save: 'goed' as const };
+  const page = (state: ShareState) => renderToStaticMarkup(<Share state={state} code={() => 'geheim'} onConnect={async () => null} onSync={nothing} onStop={async () => {}} onBack={nothing} />);
+  for (const state of ['uit', 'bezig', 'goed', 'offline', 'storing', 'toegang', 'sleutel'] as ShareState[]) {
+    const home = renderToStaticMarkup(<Home {...base} share={state} onShare={nothing} />), refused = state === 'toegang' || state === 'sleutel';
+    expect(home.includes('sync warn'), state).toBe(refused); expect(home.includes('gedeeld'), state).toBe(state === 'goed');
+    const share = page(state); expect(share, state).not.toMatch(/undefined|geheim/); expect(share.includes('Stop met delen'), state).toBe(state !== 'uit'); expect(share.includes('<form'), state).toBe(refused || state === 'uit');
+    const end = renderToStaticMarkup(<End fact="" count={5} save="goed" share={state} onHome={nothing} onMore={nothing} onRetry={nothing} />); expect(end.includes('gedeeld met je andere apparaten'), state).toBe(state === 'goed');
+  }
+  expect(renderToStaticMarkup(<Home {...base} share="uit" />)).not.toContain('Delen');      // the single HTML file cannot share
 });
 
 test('the sums in the explanations are right', () => {
