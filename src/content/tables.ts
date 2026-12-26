@@ -46,7 +46,7 @@ export const CONTEXTS: Context[] = [
       { text: 'Met een groep ga je naar een museum met {s} zalen. De groep heeft {c} nodig. Voor {a} betaal je {b}.', ask: 'Hoeveel betaalt de groep?' }] },
   { id: 'soep', rows: ['personen', 'kg tomaten'], one: 'persoon', many: 'personen', unit: 'kg',
     text: 'In een recept voor soep staat {b} tomaten voor {a}.', ask: 'Hoeveel kilo tomaten heb je nodig voor {c}?',
-    a: [4, 6, 8], c: { from: 5, to: 35, step: 1 }, m: { from: 10, to: 25, step: 5, per: 100 },
+    a: [4, 6, 8], c: { from: 3, to: 35, step: 1 }, m: { from: 10, to: 25, step: 5, per: 100 },
     spare: { label: 'minuten koken', why: 'Hoe lang de soep kookt, verandert niets aan hoeveel tomaten erin gaan.', from: 20, to: 60, step: 5 }, stories: [
       { text: 'Een soep moet {s} minuten koken. In het recept staat {b} tomaten voor {a}.', ask: 'Hoeveel kilo tomaten heb je nodig voor {c}?' },
       { text: 'Je kookt soep voor {c}. De soep moet {s} minuten koken. In het recept staat {b} tomaten voor {a}.', ask: 'Hoeveel kilo tomaten heb je nodig?' }] },
@@ -91,7 +91,7 @@ export const CONTEXTS: Context[] = [
       { text: 'Voor je tuin heb je {c} nodig. De planten zijn {s} cm hoog. Bij het tuincentrum betaal je {b} voor {a}.', ask: 'Hoeveel betaal je in totaal?' }] },
   { id: 'hond', rows: ['dagen', 'kg brokken'], one: 'dag', many: 'dagen', unit: 'kg',
     text: 'Een hond eet in {a} in totaal {b} brokken.', ask: 'Hoeveel kilo brokken eet de hond in {c}?',
-    a: [4, 5, 6, 8], c: { from: 10, to: 31, step: 1 }, m: { from: 15, to: 45, step: 5, per: 100 },
+    a: [4, 5, 6, 8], c: { from: 3, to: 31, step: 1 }, m: { from: 15, to: 45, step: 5, per: 100 },
     spare: { label: 'kg gewicht', why: 'Het is steeds dezelfde hond, dus het gewicht maakt hier niet uit.', from: 8, to: 35, step: 1 }, stories: [
       { text: 'Een hond weegt {s} kg. Hij eet in {a} in totaal {b} brokken.', ask: 'Hoeveel kilo brokken eet de hond in {c}?' },
       { text: 'Je past {c} op een hond van {s} kg. De hond eet in {a} in totaal {b} brokken.', ask: 'Hoeveel kilo brokken heb je nodig?' }] },
@@ -150,8 +150,11 @@ export function makeQuestion({ seed, level, avoid = [], endless = false, hide = 
   const fresh = fit.filter(c => !avoid.includes(c.id));
   const ctx = r.pick(fresh.length ? fresh : fit);
   const draw = (s: Range) => q(s.from + s.step * r.int(0, Math.floor((s.to - s.from) / s.step)), s.per ?? 1);
+  const less = r.int(0, 2) === 0;                                                 // one in three asks for less than is given, so "meer" is not always right
   for (let i = 0; i < 2000; i++) {
-    const a = q(r.pick(endless ? ctx.endless!.a : ctx.a)), c = draw(ctx.c);
+    const n = r.pick(endless ? ctx.endless!.a : ctx.a), { from, to, step } = ctx.c, span = less ? { from, to: n - step, step } : { from: Math.max(from, n + step), to, step };
+    if (span.to < span.from) continue;
+    const a = q(n), c = draw(span);
     const b = endless ? draw(ctx.endless!.b) : draw(ctx.m).mul(a);
     const v: Numbers = { a, b, c, m: b.div(a), x: b.div(a).mul(c) };
     if (!usable(v, endless) || v.m.cmp(q(ctx.m.from, ctx.m.per)) < 0 || v.m.cmp(q(ctx.m.to, ctx.m.per)) > 0) continue;
@@ -166,7 +169,7 @@ export function makeQuestion({ seed, level, avoid = [], endless = false, hide = 
       story = { text: pick.text.replace('{s}', nl(s)), ask: pick.ask }; spare = { value: toFraction(s), label: ctx.spare.label };
     }
     return {
-      templateId: 'vh-tabel', templateVersion: 1, seed, skillId: 'VH-01', level, contextId: ctx.id, ...(level === 2 ? { hide } : {}), endless,
+      templateId: 'vh-tabel', templateVersion: 2, seed, skillId: 'VH-01', level, contextId: ctx.id, ...(level === 2 ? { hide } : {}), endless,
       text: fill(story.text), ask: fill(story.ask) + (endless ? ' Rond af op hele centen.' : ''), rows: ctx.rows, ...words,
       a: toFraction(a), b: toFraction(b), c: toFraction(c), ...(spare ? { spare } : {}),
     };

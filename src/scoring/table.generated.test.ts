@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { nl } from '../core/q';
+import { random } from '../core/random';
 import { answerOf, count, CONTEXTS, lines, makeQuestion, mistakes, numbers, show, showMiddle } from '../content/tables';
 import { checkAnswer, checkLine, checkMiddle } from './table';
 
@@ -31,4 +32,13 @@ describe.each(CONTEXTS.flatMap(c => (c.endless ? [false, true] : [false]).map(en
     expect(bad.slice(0, 5)).toEqual([]);
     expect(texts.size).toBeGreaterThan(80);
   });
+});
+
+test('about one in three questions asks for less than is given, in every situation', () => {
+  const r = random(20270105);
+  for (const c of CONTEXTS) for (const endless of c.endless ? [false, true] : [false]) {
+    const less = new Set<string>(); let n = 0;
+    for (let i = 0; i < 900; i++) { const z = makeQuestion({ seed: r.int(0, 4294967295), level: 3, contextId: c.id, endless }), v = numbers(z); if (v.c.cmp(v.a) < 0) { n++; less.add(z.text + z.ask); } }
+    expect(n / 900, c.id).toBeGreaterThan(0.27); expect(n / 900, c.id).toBeLessThan(0.4); expect(less.size, c.id).toBeGreaterThan(10);
+  }
 });
